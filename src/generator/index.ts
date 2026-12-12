@@ -10,6 +10,7 @@
  */
 
 import type { AnswerSpec, Level, TaskInstance } from "../types";
+import { AI_PROMPTING_VARIANTS } from "./ai-prompting";
 import { CONTAINERS_VARIANTS } from "./containers";
 import { mulberry32, freshSeed, type Rng } from "./rng";
 import { THREADS_VARIANTS } from "./threads";
@@ -41,9 +42,10 @@ function mixSeed(seed: number, categoryId: string): number {
 const REGISTRY: Record<string, TaskVariant[]> = {
   threads: THREADS_VARIANTS,
   containers: CONTAINERS_VARIANTS,
+  "ai-prompting": AI_PROMPTING_VARIANTS,
 };
 
-/** Czy kategoria ma generator (Faza 4: „wielowątkowość” + „kontenery"). */
+/** Czy kategoria ma generator (Faza 4: wszystkie trzy kategorie MVP). */
 export function hasGenerator(categoryId: string): boolean {
   return categoryId in REGISTRY;
 }

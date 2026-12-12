@@ -15,9 +15,9 @@ interface Props {
 }
 
 /**
- * Podstrona kategorii. Kategorie z generatorem (Faza 4: „wielowątkowość",
- * „kontenery”) prowadzą przebieg poziomów; pozostałe (na razie
- * „promptowanie AI") zostają placeholderem.
+ * Podstrona kategorii. Wszystkie trzy kategorie MVP (Faza 4) mają
+ * generatory i prowadzą przebieg poziomów; placeholder został na
+ * wypadek dodania kategorii bez generatora.
  */
 export default function CategoryPage({
   category,
