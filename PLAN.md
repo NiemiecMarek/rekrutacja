@@ -1,6 +1,6 @@
 # Rekrutacja — plan prac
 
-> Status: **w realizacji — Fazy 1–3 gotowe (12.12.2026).** Dokument roboczy,
+> Status: **w realizacji — Fazy 1–4 gotowe (12.12.2026).** Dokument roboczy,
 > dopracowany po decyzjach z 12.12.2026.
 > Opis i założenia: [`README.md`](./README.md)
 
@@ -84,8 +84,18 @@ najniższa wspólna ranga + rozbicie per poziom). Weryfikacja: build + lint czys
 wszystkich ścieżek bramek (node), smoke test w przeglądarce (PL/EN: start → zadania → bramka →
 wynik → ogólne → restart).
 
-**Faza 4 — Pozostałe kategorie**
+**Faza 4 — Pozostałe kategorie** ✅ (12.12.2026)
 Kontenery, następnie promptowanie AI (scenariusze z §4).
+Wykonane: **Kontenery** — 15 wariantów (archetypy: layer-cache, image-size,
+runtime-lifecycle, security-hardening, bug-fix), pojemność 27 instance;
+**Promptowanie AI** — 9 wariantów wg scenariuszy §4 (divergence-strategy,
+diff-triage, skill-meta), pojemność 13 instance. Wspólny kontrakt
+`TaskVariant` (`src/generator/variant.ts`) — rejestr kategorii polymorficzny,
+jedna kategoria = jeden wpis. Build + lint czysto; testy logiki w node
+(spójność 2400 instancji, antypowtórki, cykl, determinizm, regresja puli
+threads); smoke test w przeglądarce: pełny bieg Kontenery junior→senior
+(w tym multi-select w jednym ticku), bieg Promptowanie AI junior 3/3 + bramka,
+przełącznik PL/EN w trakcie biegu, wynik ogólny z realnymi danymi.
 
 **Faza 5 — Wynik ogólny + dopracowanie**
 Agregacja międzykategoryjna, dopracowanie UI, testy.
@@ -99,9 +109,9 @@ Agregacja międzykategoryjna, dopracowanie UI, testy.
 - **Seedowanie:** deterministyczne na sesję, żeby wynik był powtarzalny w obrębie jednej sesji.
 - **Antypowtórze:** unikać powtórzeń tej samej kombinacji w sesji (historia / cooldown).
 - **Pojemność:** zliczyć kombinacje; cel: liczność ≫ oczekiwana liczba kandydatów.
-  Stan (Faza 2): 31 instance = 15 wariantów × ich przestrzenie parametrów (licznik:
-  `combinationCount()` w `src/generator/index.ts`, display w stopce kategorii). Pula rośnie
-  z każdą kategorią (Faza 4) i przy dopracowywaniu wariantów.
+  Stan (Faza 4): threads 31 + containers 27 + ai-prompting 13 = 71 instance
+  (licznik: `combinationCount()` w `src/generator/index.ts`, display w stopce
+  kategorii). Pula rośnie przy dopracowywaniu wariantów.
 - **Działanie:** po stronie przeglądarki (bez Backendu), więc zgodne z „zero danych na serwerze".
 
 ## 4. Kategoria „Promptowanie AI" — notatki projektowe
@@ -112,7 +122,9 @@ Scenariusze oparte na **decyzjach kandydata przy pracy z AI**:
   repromptować / świeży kontekst / korekty inkrementalne (małe różnice) / poprawka ręczna (duże zmiany).
 - **Próg decyzji:** czy kandydat czuje, kiedy korygować, a kiedy odtworzyć kontekst od nowa.
 - **Meta-nawyk skilla:** pytanie podchwytliwe *„zrobiłbyś coś jeszcze po zakończonym zadaniu?"* → jeśli tak, to co → czy tworzy wielokrotnego użytku skill/szablon.
-- Kategoria rozbudowywana przyrostowo; scenariusze dopracować w Fazie 4.
+- Kategoria rozbudowywana przyrostowo; scenariusze dopracowane i zaimplementowane
+  w Fazie 4 (✅ 12.12.2026: 3 archetypy × 3 poziomy = 9 wariantów; scenariusz 1 →
+  divergence-strategy, 2 → diff-triage, 3 → skill-meta).
 
 ### Draft scenariuszy (12.12.2026)
 
@@ -136,7 +148,8 @@ Wszystkie trzy oceniają się kliencko (wybór opcji / dopasowanie do wzorca) �
 1. **Mapowanie podpoziomów** — ✅ ZDECYDOWANE (12.12.2026): liniowo 1/2/3 → wczesny/normalny/zaawansowany (§0).
 2. **Mechanika „zaliczenia"** — ✅ ZDECYDOWANE (12.12.2026): weryfikacja kliencka, sprawdzalne odpowiedzi (§0).
 3. **Agregacja wyniku ogólnego** — ✅ ZDECYDOWANE (12.12.2026): per kategoria + najniższa wspólna ranga (§0).
-4. **Scenariusze AI** — draft 3 scenariuszy w §4; dopracowanie sformułowań w Fazie 4 (otwarte).
+4. **Scenariusze AI** — ✅ ZAIMPLEMENTOWANE (12.12.2026, Faza 4): 3 scenariusze
+   z §4 rozszerzone na 3 poziomy (9 wariantów), sformułowania domknięte w treści zadań.
 
 ## 6. Następny krok
 
@@ -145,6 +158,7 @@ Wszystkie trzy oceniają się kliencko (wybór opcji / dopasowanie do wzorca) �
 3. ~~Faza 2 — generator zadań (wielowątkowość)~~ — ✅ gotowe 12.12.2026 (§2).
 4. ~~Faza 3 — logika przejść poziomów~~ — ✅ gotowa 12.12.2026 (§2; bramka 3/3 i one-shot
    z trzeciego bloku decyzji §0).
-5. **Faza 4 — pozostałe kategorie:** Kontenery, następnie promptowanie AI (scenariusze z §4).
-   Uwaga: karta zadań jest już kontrolowana (`TaskCard`) i kategoria dopina się do biegu
-   przez rejestr generatorów (`src/generator/index.ts` — jeden wpis = nowa kategoria).
+5. ~~Faza 4 — pozostałe kategorie~~ — ✅ gotowa 12.12.2026 (§2: Kontenery 15
+   wariantów / 27 instance, Promptowanie AI 9 wariantów / 13 instance wg §4).
+6. **Faza 5 — dopracowanie:** pełne biegi wszystkich kategorii end-to-end w jednym
+   przebiegu, dopracowanie UI, testy; opcjonalnie powiększanie puli zadań.
