@@ -11,11 +11,14 @@
  * kandydat wskazuje rodzaj kontenera i tłumaczy dlaczego (mapa? set? lista?
  * wektor?), opierając się na koszcie i częstotliwości każdej operacji.
  *
- * Archetypy: scenario-choice, sequence-choice, membership-choice,
- * complexity, pitfall-fix — 5 archetypów × 3 poziomy = 15 wariantów.
- * Treść ręcznie pisana per wariant (jak w threads.ts); generator losuje
- * wariant i parametry (domena, liczby). Odpowiedzi single — sprawdzalne
- * kliencko, zero backendu.
+ * Archetypy (KAŻDY wariant = dobór kontenera do scenariusza):
+ * scenario-choice, sequence-choice, membership-choice — 5 wariantów
+ * na poziom = 15. Wzorzec: historia + obiekt z metodami + operacje
+ * z częstotliwością → pytanie „jaki kontener i dlaczego”; wyjaśnienie
+ * porównuje koszty operacji (O(1)/O(log n)/O(n) × częstotliwość).
+ * Quizy złożoności i pułapki kodowe są poza kategorią (druga korekta
+ * 12.12). Treść ręcznie pisana per wariant (jak w threads.ts); generator
+ * losuje wariant i parametry (domena, liczby). Odpowiedzi single.
  */
 
 import { pick } from "./rng";
@@ -746,238 +749,60 @@ const rangesSenior: TaskVariant = {
 };
 
 // ---------------------------------------------------------------------------
-// Archetype: complexity — złożoność operacji i sumowanie kosztów
+// Archetypy: scenario-choice / sequence-choice / membership-choice
+// — KAŻDY wariant to dobór kontenera do scenariusza (wytyczne Marka):
+// historia + obiekt z metodami + operacje z częstotliwością → pytanie
+// „jaki kontener i dlaczego". Quizy złożoności i pułapki kodowe są poza
+// kategorią (druga korekta 12.12) — wiedza o złożoności żyje w wyjaśnieniach.
 // ---------------------------------------------------------------------------
 
-interface CxPair {
-  opPl: string;
-  opEn: string;
-  correct: string;
-  whyPl: string;
-  whyEn: string;
-}
+// --- scenario-choice: koszyk (mapa vs zbiór: potrzebujemy wartości) --------
 
-const CX_PAIRS: readonly CxPair[] = [
-  {
-    opPl: "wyszukiwanie klucza w `std::map`",
-    opEn: "looking up a key in `std::map`",
-    correct: "logn",
-    whyPl:
-      "`map` to drzewo zrównoważone (czerwono-czarne): wyszukiwanie schodzi od korzenia do liścia, a droga ma długość log n. " +
-      "O(1) średnio ma tablica haszująca — ale to `unordered_map`, nie `map`.",
-    whyEn:
-      "`map` is a balanced (red-black) tree: a lookup walks from the root to a leaf, a path of length log n. " +
-      "O(1) on average belongs to the hash table — that is `unordered_map`, not `map`.",
-  },
-  {
-    opPl: "przeciętna złożoność wyszukiwania klucza w `std::unordered_map`",
-    opEn: "average-case lookup of a key in `std::unordered_map`",
-    correct: "const",
-    whyPl:
-      "Tablica haszująca liczy bucket od razu: O(1) średnio. Przypadek najgorszy to O(n) (wszystkie klucze w jednym bucketcie) — stąd zastrzeżenie „średnio”.",
-    whyEn:
-      "A hash table computes the bucket directly: O(1) on average. The worst case is O(n) (all keys in one bucket) — hence the “average” caveat.",
-  },
-  {
-    opPl: "wstawienie elementu w ŚRODEK `std::vector`",
-    opEn: "inserting an element in the MIDDLE of a `std::vector`",
-    correct: "linear",
-    whyPl:
-      "Elementy po miejscu wstawienia muszą przesunąć się o jedno — średnio pół kontenera, asymptotycznie O(n). Do tego możliwa realokacja.",
-    whyEn:
-      "Elements after the insertion point must shift by one — on average half the container, asymptotically O(n). Plus a possible reallocation.",
-  },
-  {
-    opPl: "dostęp do elementu numer i w `std::vector` (`operator[]`)",
-    opEn: "accessing element number i in a `std::vector` (`operator[]`)",
-    correct: "const",
-    whyPl:
-      "Vector to tablica o ciągłej pamięci: adres = baza + i × rozmiar elementu — czas stały, niezależnie od rozmiaru.",
-    whyEn:
-      "A vector is a contiguous array: address = base + i × element size — constant time, independent of size.",
-  },
-  {
-    opPl: "znalezienie pierwszego elementu równego x w `std::list` (bez gotowego iteratora)",
-    opEn: "finding the first element equal to x in a `std::list` (without a ready iterator)",
-    correct: "linear",
-    whyPl:
-      "Lista wiązana nie ma dostępu losowego — jedyną drogą jest przejście węzeł po węźle: O(n).",
-    whyEn:
-      "A linked list has no random access — the only way is node by node: O(n).",
-  },
-  {
-    opPl: "wstawienie elementu do `std::set`",
-    opEn: "inserting an element into a `std::set`",
-    correct: "logn",
-    whyPl:
-      "Jak w `map`: drzewo zrównoważone — wstawienie schodzi do liścia i rebalansuje, O(log n).",
-    whyEn:
-      "Same as `map`: a balanced tree — the insert walks to a leaf and rebalances, O(log n).",
-  },
-] as const;
-
-const complexityBasicJunior: TaskVariant = {
-  id: "containers.cx.basic.junior",
-  archetype: "complexity",
-  domain: "complexity",
+const cartJunior: TaskVariant = {
+  id: "containers.scenario.cart.junior",
+  archetype: "scenario-choice",
+  domain: "scenario",
   level: "junior",
-  constraint: "operation-complexity",
-  paramSpace: 6, // para (kontener, operacja) ∈ CX_PAIRS
+  constraint: "values-plus-hot-ops",
+  paramSpace: 2, // domena ∈ {koszyk sklep, koszyk rezerwacji}
   build: (rng) => {
-    const p = pick(rng, CX_PAIRS);
+    const shop = rng() < 0.5;
     return {
-      archetype: "complexity",
-      domain: "complexity",
+      archetype: "scenario-choice",
+      domain: "scenario",
       level: "junior",
-      constraint: "operation-complexity",
+      constraint: "values-plus-hot-ops",
       question: {
-        pl: "Jaka jest złożoność operacji: " + p.opPl + "?",
-        en: "What is the complexity of: " + p.opEn + "?",
-      },
-      code: null,
-      answer: {
-        kind: "single",
-        options: [
-          opt("const", "O(1) — czas stały", "O(1) — constant time"),
-          opt("logn", "O(log n) — czas logarytmiczny", "O(log n) — logarithmic time"),
-          opt("linear", "O(n) — czas liniowy", "O(n) — linear time"),
-          opt("nlogn", "O(n log n) — czas liniarytmiczny", "O(n log n) — linearithmic time"),
-        ],
-        correctId: p.correct,
-      },
-      explanation: { pl: p.whyPl, en: p.whyEn },
-    };
-  },
-};
-
-interface CxCombo {
-  n: string;
-  ins: string;
-  find: string;
-  erase: string;
-  logN: number;
-  mapTotal: string;
-  scanTotal: string;
-  hashTotal: string;
-}
-
-const CX_COMBOS: readonly CxCombo[] = [
-  {
-    n: "1 000 000",
-    ins: "100 000",
-    find: "100 000",
-    erase: "100 000",
-    logN: 20,
-    mapTotal: "6 000 000",
-    scanTotal: "10^11",
-    hashTotal: "300 000",
-  },
-  {
-    n: "10 000",
-    ins: "10 000",
-    find: "10 000",
-    erase: "10 000",
-    logN: 14,
-    mapTotal: "420 000",
-    scanTotal: "10^8",
-    hashTotal: "30 000",
-  },
-  {
-    n: "1 000 000",
-    ins: "100 000",
-    find: "1 000 000",
-    erase: "100 000",
-    logN: 20,
-    mapTotal: "24 000 000",
-    scanTotal: "10^12",
-    hashTotal: "1 200 000",
-  },
-] as const;
-
-const complexityTotalsMid: TaskVariant = {
-  id: "containers.cx.totals.mid",
-  archetype: "complexity",
-  domain: "complexity",
-  level: "mid",
-  constraint: "total-cost",
-  paramSpace: 3, // kombinacja (n, liczby operacji) ∈ CX_COMBOS
-  build: (rng) => {
-    const c = pick(rng, CX_COMBOS);
-    return {
-      archetype: "complexity",
-      domain: "complexity",
-      level: "mid",
-      constraint: "total-cost",
-      question: {
-        pl:
-          "Program przechowuje " + c.n + " elementów klucz→wartość (porządek nie jest potrzebny, klucze dobrze rozłożone) " +
-          "i wykonuje: " + c.ins + " wstawień, " + c.find + " wyszukiwań po kluczu i " + c.erase + " usunięć po kluczu. " +
-          "Który kontener da NAJNIŻSZY łączny koszt?",
-        en:
-          "A program stores " + c.n + " key→value elements (order not needed, keys well distributed) " +
-          "and performs: " + c.ins + " inserts, " + c.find + " keyed lookups and " + c.erase + " keyed erases. " +
-          "Which container gives the LOWEST total cost?",
-      },
-      code: null,
-      answer: {
-        kind: "single",
-        options: [
-          opt("vector", "`vector` — tablica", "`vector` — array"),
-          opt("map", "`map` — drzewo zrównoważone", "`map` — balanced tree"),
-          opt("umap", "`unordered_map` — tablica haszująca", "`unordered_map` — hash table"),
-          opt("list", "`list` — lista wiązana", "`list` — linked list"),
-        ],
-        correctId: "umap",
-      },
-      explanation: {
-        pl:
-          "Wszystkie trzy operacje idą PO KLUCZU. `unordered_map`: ≈ " + c.hashTotal + " operacji (po O(1) średnio). " +
-          "`map`: ≈ " + c.mapTotal + " kroków drzewa (po O(log n), log2 n ≈ " + c.logN + ") — ten sam kształt, ale mnożnik log n robi różnicę. " +
-          "`vector` i `list`: każde wyszukiwanie to przegląd — ≈ " + c.scanTotal + " operacji. " +
-          "Zwycięzca: tablica haszująca — operacje kluczowe bez wymagania porządku.",
-        en:
-          "All three operations go BY KEY. `unordered_map`: ≈ " + c.hashTotal + " operations (O(1) on average each). " +
-          "`map`: ≈ " + c.mapTotal + " tree steps (O(log n) each, log2 n ≈ " + c.logN + ") — same shape, but the log n multiplier makes the difference. " +
-          "`vector` and `list`: every lookup is a scan — ≈ " + c.scanTotal + " operations. " +
-          "Winner: the hash table — keyed operations with no order requirement.",
-      },
-    };
-  },
-};
-
-const guaranteeSenior: TaskVariant = {
-  id: "containers.cx.guarantee.senior",
-  archetype: "complexity",
-  domain: "complexity",
-  level: "senior",
-  constraint: "worst-case-o1",
-  paramSpace: 2, // domena ∈ {bufor audio, sterownik czasu rzeczywistego}
-  build: (rng) => {
-    const audio = rng() < 0.5;
-    return {
-      archetype: "complexity",
-      domain: "complexity",
-      level: "senior",
-      constraint: "worst-case-o1",
-      question: {
-        pl: audio
-          ? "Bufor dźwięku na żywo: fragmenty (chunki) dodawane i usuwane w trakcie odtwarzania. " +
-            "Wymóg: gwarantowane O(1) NAJGORSZE na wstawienie znanego elementu i jego usunięcie — " +
-            "amortyzacja i średnia niedopuszczalne (skok = słyszalny trzask). " +
-            "Wyszukiwanie po wartości może być O(n); porządek nie jest potrzebny. Który kontener?"
-          : "Kolejka zdarzeń sterownika czasu rzeczywistego: czas najgorszy każdej operacji analizuje się statycznie. " +
-            "Wymóg: gwarantowane O(1) NAJGORSZE na wstawienie znanego elementu i jego usunięcie — " +
-            "amortyzacja i średnia niedopuszczalne w analizie. " +
-            "Wyszukiwanie po wartości może być O(n); porządek nie jest potrzebny. Który kontener?",
-        en: audio
-          ? "A live audio buffer: chunks are added and removed during playback. " +
-            "Requirement: guaranteed O(1) WORST CASE for inserting a known element and removing it — " +
-            "amortization and averages are unacceptable (a spike = an audible click). " +
-            "Lookup by value may be O(n); order is not needed. Which container?"
-          : "An event queue of a real-time controller: the worst-case time of every operation is analyzed statically. " +
-            "Guaranteed O(1) WORST CASE is required for inserting a known element and removing it — " +
-            "amortization and averages are unacceptable in the analysis. " +
-            "Lookup by value may be O(n); order is not needed. Which container?",
+        pl: shop
+          ? "Sklep z częściami motoryzacyjnymi: koszyk trzyma pozycje zamówienia. Każdy obiekt to `CartItem` z polami `productId` i `qty` (ilość).\n" +
+            "Operacje serwera na kontenerze:\n\n" +
+            "- `add(item)` — dodanie pozycji: często,\n" +
+            "- `get(productId)` — odczytanie ilości przy edycji koszyka: często,\n" +
+            "- `remove(productId)` — usunięcie pozycji: często,\n\n" +
+            "`productId` unikalny w koszyku; kolejność nie ma znaczenia; trzymamy ILOŚĆ (wartość), nie sam klucz.\n" +
+            "Który kontener jest najlepszy?"
+          : "System rezerwacji hoteli: rezerwacja trzyma pozycje (pokoje). Każdy obiekt to `RoomHold` z polami `roomId` i `nights` (liczba nocy).\n" +
+            "Operacje serwera na kontenerze:\n\n" +
+            "- `add(hold)` — dodanie pozycji: często,\n" +
+            "- `get(roomId)` — odczytanie liczby nocy przy edycji rezerwacji: często,\n" +
+            "- `remove(roomId)` — usunięcie pozycji: często,\n\n" +
+            "`roomId` unikalny; kolejność nie ma znaczenia; trzymamy liczbę nocy (wartość), nie sam klucz.\n" +
+            "Który kontener jest najlepszy?",
+        en: shop
+          ? "An auto parts shop: the cart holds order items. Each object is a `CartItem` with `productId` and `qty` (quantity) fields.\n" +
+            "Server operations on the container:\n\n" +
+            "- `add(item)` — adding an item: often,\n" +
+            "- `get(productId)` — reading the quantity when editing the cart: often,\n" +
+            "- `remove(productId)` — removing an item: often,\n\n" +
+            "`productId` is unique in the cart; order doesn't matter; we store the QUANTITY (value), not just the key.\n" +
+            "Which container is the best choice?"
+          : "A hotel reservation system: a reservation holds items (rooms). Each object is a `RoomHold` with `roomId` and `nights` (number of nights) fields.\n" +
+            "Server operations on the container:\n\n" +
+            "- `add(hold)` — adding an item: often,\n" +
+            "- `get(roomId)` — reading the number of nights when editing the reservation: often,\n" +
+            "- `remove(roomId)` — removing an item: often,\n\n" +
+            "`roomId` is unique; order doesn't matter; we store the number of nights (value), not just the key.\n" +
+            "Which container is the best choice?",
       },
       code: null,
       answer: {
@@ -985,340 +810,525 @@ const guaranteeSenior: TaskVariant = {
         options: [
           opt(
             "vector",
-            "`vector` — push_back to amortyzowane O(1), ale realokacja to skok O(n); wstawienie w środek/przód O(n)",
-            "`vector` — push_back is amortized O(1), but reallocation is an O(n) spike; middle/front insert O(n)",
+            "`vector` — tablica: każde `get`/`remove` po id to przeglądanie (O(n))",
+            "`vector` — array: every `get`/`remove` by id is a scan (O(n))",
           ),
           opt(
             "list",
-            "`list` — lista dwukierunkowa: wstawienie i usunięcie przy znanym iteratorze to O(1) NAJGORSZE",
-            "`list` — doubly-linked list: insert and erase at a known iterator is O(1) WORST CASE",
+            "`list` — lista: to samo — wyszukiwanie po id to przeglądanie (O(n))",
+            "`list` — list: the same problem — lookup by id is a scan (O(n))",
           ),
           opt(
-            "map",
-            "`map` — drzewo: gwarantowane O(log n), ale nie O(1)",
-            "`map` — tree: guaranteed O(log n), but not O(1)",
+            "set",
+            "`set` — drzewo unikalnych kluczy: trzyma tylko obecność, nie ma gdzie schować ilości — a potrzebujemy wartości",
+            "`set` — tree of unique keys: holds presence only, nowhere to store the quantity — and we need the value",
           ),
           opt(
             "umap",
-            "`unordered_map` — O(1) średnio, ale rehash i kolizje dają O(n) w najgorszym przypadku",
-            "`unordered_map` — O(1) on average, but rehash and collisions give O(n) worst case",
+            "`unordered_map` — tablica haszująca klucz→wartość: O(1) średnio `add`, `get` i `remove` po kluczu",
+            "`unordered_map` — hash key→value table: O(1) on average for `add`, `get` and `remove` by key",
+          ),
+        ],
+        correctId: "umap",
+      },
+      explanation: {
+        pl:
+          "Trzy gorące operacje po kluczu (dodaj, znajdź, usuń) plus każda pozycja niesie WARTOŚĆ (ilość / liczbę nocy) → " +
+          "tablica haszująca klucz→wartość, O(1) średnio na operację. Gdyby wystarczyła sama obecność " +
+          "(„czy produkt jest w koszyku?”) — wystarczyłby `set` (klucz bez wartości); `vector` i `list` płacą O(n) " +
+          "za każde wyszukiwanie; `set` nie ma gdzie trzymać ilości.",
+        en:
+          "Three hot operations by key (add, find, remove) plus every item carries a VALUE (quantity / number of nights) → " +
+          "a hash key→value table, O(1) on average per operation. If presence alone sufficed " +
+          "(“is the product in the cart?”) — a `set` would be enough (key without value); `vector` and `list` pay O(n) " +
+          "for every lookup; `set` has nowhere to store the quantity.",
+      },
+    };
+  },
+};
+
+// --- membership-choice: firewall (czysta przynależność, rzadkie zmiany) ----
+
+const firewallJunior: TaskVariant = {
+  id: "containers.membership.firewall.junior",
+  archetype: "membership-choice",
+  domain: "membership",
+  level: "junior",
+  constraint: "membership-rare-mutation",
+  paramSpace: 2, // domena ∈ {firewall IP, allowlist DNS}
+  build: (rng) => {
+    const ip = rng() < 0.5;
+    return {
+      archetype: "membership-choice",
+      domain: "membership",
+      level: "junior",
+      constraint: "membership-rare-mutation",
+      question: {
+        pl: ip
+          ? "Firewall filtruje pakiety przychodzące. Kontener trzyma dozwolone adresy IP — sam adres, bez wartości towarzyszących.\n" +
+            "Operacje:\n\n" +
+            "- `contains(ip)` — sprawdzenie przy KAŻDYM pakiecie: bardzo często (dziesiątki tysięcy na sekundę),\n" +
+            "- `add(ip)` / `remove(ip)` — zmiany administratora: rzadko (kilka na minutę),\n\n" +
+            "Adresy unikalne; kolejność nie ma znaczenia.\n" +
+            "Który kontener jest najlepszy?"
+          : "Serwer DNS filtruje zapytania. Kontener trzyma dozwolone domeny — samą domenę, bez wartości.\n" +
+            "Operacje:\n\n" +
+            "- `contains(domain)` — sprawdzenie przy KAŻDYM zapytaniu: bardzo często,\n" +
+            "- `add(domain)` / `remove(domain)` — zmiany administratora: rzadko,\n\n" +
+            "Domeny unikalne; kolejność nie ma znaczenia.\n" +
+            "Który kontener jest najlepszy?",
+        en: ip
+          ? "A firewall filters incoming packets. The container holds allowed IP addresses — the address alone, no accompanying value.\n" +
+            "Operations:\n\n" +
+            "- `contains(ip)` — checked for EVERY packet: very often (tens of thousands per second),\n" +
+            "- `add(ip)` / `remove(ip)` — admin changes: rare (a few per minute),\n\n" +
+            "Addresses are unique; order doesn't matter.\n" +
+            "Which container is the best choice?"
+          : "A DNS server filters queries. The container holds allowed domains — the domain alone, no value.\n" +
+            "Operations:\n\n" +
+            "- `contains(domain)` — checked for EVERY query: very often,\n" +
+            "- `add(domain)` / `remove(domain)` — admin changes: rare,\n\n" +
+            "Domains are unique; order doesn't matter.\n" +
+            "Which container is the best choice?",
+      },
+      code: null,
+      answer: {
+        kind: "single",
+        options: [
+          opt(
+            "set",
+            "`set` — drzewo: O(log n) na sprawdzenie — poprawne, ale wolniejsze przy dziesiątkach tysięcy sprawdzeń na sekundę",
+            "`set` — tree: O(log n) per check — correct, but slower at tens of thousands of checks per second",
+          ),
+          opt(
+            "uset",
+            "`unordered_set` — zbiór haszujący: O(1) średnio sprawdzenie przynależności",
+            "`unordered_set` — hash set: O(1) on average for the membership check",
+          ),
+          opt(
+            "vector",
+            "`vector` — tablica: każde sprawdzenie to pełny przegląd (O(n))",
+            "`vector` — array: every check is a full scan (O(n))",
+          ),
+          opt(
+            "map",
+            "`map` — drzewo klucz→wartość: trzyma wartość, której nikt nie czyta",
+            "`map` — key→value tree: stores a value nobody reads",
+          ),
+        ],
+        correctId: "uset",
+      },
+      explanation: {
+        pl:
+          "Jedyna gorąca operacja to „czy element jest na liście?” — bez wartości i bez porządku → zbiór haszujący, " +
+          "O(1) średnio. Rzadkie zmiany (add/remove) nie psują bilansu. `set` jest poprawny, ale O(log n) na pakiet; " +
+          "`vector` degradowuje się do przeglądu; `map` płaci za wartość, której nikt nie odczyta. " +
+          "Kontrast: gdyby przy każdym adresie trzeba było trzymać regułę albo opis — sięgaj po rodzinę map " +
+          "(zadanie o koszyku pokazuje drugą stronę tego dylematu).",
+        en:
+          "The only hot operation is “is the element on the list?” — no values, no order → hash set, " +
+          "O(1) on average. Rare mutations (add/remove) do not upset the balance. `set` is correct but O(log n) per packet; " +
+          "`vector` degrades to a scan; `map` pays for a value nobody reads. " +
+          "Contrast: if every address had to carry a rule or a description — reach for the map family " +
+          "(the shopping-cart task shows the other side of this dilemma).",
+      },
+    };
+  },
+};
+
+// --- membership-choice: duplikaty + porządek (multiset) ---------------------
+
+const dupTrackerMid: TaskVariant = {
+  id: "containers.membership.dups.mid",
+  archetype: "membership-choice",
+  domain: "membership",
+  level: "mid",
+  constraint: "duplicates-plus-order",
+  paramSpace: 2, // domena ∈ {serwer logów, serwer incydentów}
+  build: (rng) => {
+    const logs = rng() < 0.5;
+    return {
+      archetype: "membership-choice",
+      domain: "membership",
+      level: "mid",
+      constraint: "duplicates-plus-order",
+      question: {
+        pl: logs
+          ? "Serwer logów zapisuje zdarzenia. Każdy obiekt to `Event(type, timestamp)` — ten sam typ może pojawić się " +
+            "wielokrotnie i TO jest poprawne (każde zdarzenie to osobny wpis).\n" +
+            "Operacje:\n\n" +
+            "- `add(event)` — dopisanie zdarzenia: bardzo często (tysiące na sekundę),\n" +
+            "- raport: posortowany wypis wszystkich zdarzeń wg typu — często (przy każdym żądaniu raportu),\n" +
+            "- wyszukiwanie po id i usuwanie pojedynczego zdarzenia: nie są potrzebne.\n\n" +
+            "Który kontener jest najlepszy?"
+          : "Serwer incydentów zapisuje zgłoszenia. Każdy obiekt to `Incident(kind, timestamp)` — ten sam rodzaj może się " +
+            "powtórzyć wielokrotnie i TO jest poprawne (każde zgłoszenie to osobny wpis).\n" +
+            "Operacje:\n\n" +
+            "- `add(incident)` — dopisanie zgłoszenia: bardzo często,\n" +
+            "- raport: posortowany wypis wszystkich zgłoszeń wg rodzaju — często,\n" +
+            "- wyszukiwanie po id i usuwanie pojedynczego zgłoszenia: nie są potrzebne.\n\n" +
+            "Który kontener jest najlepszy?",
+        en: logs
+          ? "A log server records events. Each object is an `Event(type, timestamp)` — the same type may appear many times and THAT is correct (every event is a separate entry).\n" +
+            "Operations:\n\n" +
+            "- `add(event)` — appending an event: very often (thousands per second),\n" +
+            "- report: a sorted listing of all events by type — often (on every report request),\n" +
+            "- lookup by id and removing a single event: not needed.\n\n" +
+            "Which container is the best choice?"
+          : "An incident server records reports. Each object is an `Incident(kind, timestamp)` — the same kind may repeat many times and THAT is correct (every report is a separate entry).\n" +
+            "Operations:\n\n" +
+            "- `add(incident)` — appending a report: very often,\n" +
+            "- report: a sorted listing of all reports by kind — often,\n" +
+            "- lookup by id and removing a single report: not needed.\n\n" +
+            "Which container is the best choice?",
+      },
+      code: null,
+      answer: {
+        kind: "single",
+        options: [
+          opt(
+            "set",
+            "`set` — odrzuca duplikaty: drugie i kolejne wystąpienia tego samego typu znikną, a raport ich potrzebuje",
+            "`set` — rejects duplicates: the second and later occurrences of the same kind disappear, and the report needs them",
+          ),
+          opt(
+            "mset",
+            "`multiset` — drzewo z duplikatami: wstawienie O(log n) od razu utrzymuje porządek wg typu, a raport to zwykłe przejście",
+            "`multiset` — tree with duplicates: an O(log n) insert keeps the order by kind immediately, and the report is a plain walk",
+          ),
+          opt(
+            "vector",
+            "`vector` — tablica: dodanie tanie, ale każdy raport wymaga sortowania O(n log n)",
+            "`vector` — array: cheap inserts, but every report requires an O(n log n) sort",
+          ),
+          opt(
+            "umap",
+            "`unordered_map` — brak porządku: raport musiałby się sortować, a mapę płaci się za wartość, której nikt nie czyta",
+            "`unordered_map` — no order: the report would have to be sorted, and a map is paid for a value nobody reads",
+          ),
+        ],
+        correctId: "mset",
+      },
+      explanation: {
+        pl:
+          "Porządek + DUPLIKATY + brak wyszukiwania → `multiset`: wstawienie O(log n) od razu trzyma sort wg typu, " +
+          "a raport to jedno przejście kontenera. `set` odrzuca duplikaty — to inna semantyka niż „każde zdarzenie osobno”; " +
+          "`vector` oszczędza na wstawieniu, ale płaci sortowaniem przy każdym raporcie; `unordered_map` nie ma porządku " +
+          "w ogóle. Gdyby typy miały być unikalne i tylko liczone — sięgnęlibyśmy po `map` z licznikiem.",
+        en:
+          "Order + DUPLICATES + no lookup → `multiset`: an O(log n) insert keeps the order by kind immediately, " +
+          "and the report is a single walk over the container. `set` rejects duplicates — different semantics than “every event on its own”; " +
+          "`vector` saves on inserts but pays with a sort on every report; `unordered_map` has no order " +
+          "at all. If the kinds had to be unique and merely counted — we would reach for a `map` with counters.",
+      },
+    };
+  },
+};
+// --- membership-choice: obecność z częstymi zmianami (zbiór haszujący) ------
+
+const presenceMid: TaskVariant = {
+  id: "containers.membership.presence.mid",
+  archetype: "membership-choice",
+  domain: "membership",
+  level: "mid",
+  constraint: "membership-frequent-mutation",
+  paramSpace: 2, // domena ∈ {kanał czatu, lobby gry}
+  build: (rng) => {
+    const chat = rng() < 0.5;
+    return {
+      archetype: "membership-choice",
+      domain: "membership",
+      level: "mid",
+      constraint: "membership-frequent-mutation",
+      question: {
+        pl: chat
+          ? "Czat globalny: kontener trzyma obecnych użytkowników — sama obecność, bez wartości towarzyszących.\n" +
+            "Operacje:\n\n" +
+            "- `contains(user)` — sprawdzenie przy KAŻDEJ wiadomości, czy nadawca nadal jest na kanale: bardzo często,\n" +
+            "- `join(user)` / `leave(user)` — dołączanie i wychodzenie: często (przy każdym połączeniu),\n\n" +
+            "Użytkownicy unikalni; kolejność nie ma znaczenia.\n" +
+            "Który kontener jest najlepszy?"
+          : "Lobby gry: kontener trzyma graczy w lobby — sama obecność, bez wartości.\n" +
+            "Operacje:\n\n" +
+            "- `contains(player)` — sprawdzenie przy KAŻDEJ wiadomości czatu, czy gracz nadal jest w lobby: bardzo często,\n" +
+            "- `join(player)` / `leave(player)` — dołączanie i wychodzenie: często,\n\n" +
+            "Gracze unikalni; kolejność nie ma znaczenia.\n" +
+            "Który kontener jest najlepszy?",
+        en: chat
+          ? "Global chat: the container holds the users currently present — presence alone, no accompanying value.\n" +
+            "Operations:\n\n" +
+            "- `contains(user)` — checked for EVERY message, whether the sender is still on the channel: very often,\n" +
+            "- `join(user)` / `leave(user)` — joining and leaving: often (on every connection),\n\n" +
+            "Users are unique; order doesn't matter.\n" +
+            "Which container is the best choice?"
+          : "A game lobby: the container holds the players in the lobby — presence alone, no value.\n" +
+            "Operations:\n\n" +
+            "- `contains(player)` — checked for EVERY chat message, whether the player is still in the lobby: very often,\n" +
+            "- `join(player)` / `leave(player)` — joining and leaving: often,\n\n" +
+            "Players are unique; order doesn't matter.\n" +
+            "Which container is the best choice?",
+      },
+      code: null,
+      answer: {
+        kind: "single",
+        options: [
+          opt(
+            "uset",
+            "`unordered_set` — zbiór haszujący: O(1) średnio `contains`, `join` i `leave` naraz",
+            "`unordered_set` — hash set: O(1) on average for `contains`, `join` and `leave` at once",
+          ),
+          opt(
+            "set",
+            "`set` — drzewo: O(log n) na operację — poprawne, ale wolniejsze; porządek nie jest potrzebny",
+            "`set` — tree: O(log n) per operation — correct but slower; the order is not needed",
+          ),
+          opt(
+            "vector",
+            "`vector` — tablica: każde `contains` to przeglądanie (O(n)); przy tysiącach użytkowników wiadomości by się zacinały",
+            "`vector` — array: every `contains` is a scan (O(n)); with thousands of users the chat would stutter",
+          ),
+          opt(
+            "map",
+            "`map` — drzewo klucz→wartość: trzyma wartość (np. rolę), której w tym scenariuszu nie ma",
+            "`map` — key→value tree: holds a value (e.g. a role) that this scenario does not have",
+          ),
+        ],
+        correctId: "uset",
+      },
+      explanation: {
+        pl:
+          "Trzy gorące operacje na zbiorze (jest? dołącz? wyjdź?) bez wartości i bez porządku → zbiór haszujący: " +
+          "wszystkie trzy w O(1) średnio. `set` jest poprawny, ale O(log n) na operację — wolniej, a porządek jest zbędny; " +
+          "`vector` to przegląd przy każdej wiadomości; `map` byłby właściwy, gdyby przy użytkowniku trzeba było trzymać " +
+          "dodatkowe dane (np. rolę lub status) — wtedy rodzina map (zadanie o koszyku).",
+        en:
+          "Three hot operations on a set (here? join? leave?) without values and without order → hash set: " +
+          "all three in O(1) on average. `set` is correct but O(log n) per operation — slower, and the order is unnecessary; " +
+          "`vector` means a scan on every message; `map` would be right if the user had to carry " +
+          "extra data (e.g. a role or a status) — then the map family (the shopping-cart task).",
+      },
+    };
+  },
+};
+
+// --- scenario-choice: kolejka priorytetowa bez anulowań (kopiec) ------------
+
+const prioritySenior: TaskVariant = {
+  id: "containers.scenario.priority.senior",
+  archetype: "scenario-choice",
+  domain: "scenario",
+  level: "senior",
+  constraint: "extreme-only",
+  paramSpace: 2, // domena ∈ {powiadomienia push, alerty dyżurnego}
+  build: (rng) => {
+    const push = rng() < 0.5;
+    return {
+      archetype: "scenario-choice",
+      domain: "scenario",
+      level: "senior",
+      constraint: "extreme-only",
+      question: {
+        pl: push
+          ? "Serwer wysyła powiadomienia push. Każdy obiekt to `Notification(id, priority, payload)`; kolejka oczekujących " +
+            "osiąga miliony elementów — liczy się zwarta pamięć (lokalność cache).\n" +
+            "Operacje:\n\n" +
+            "- `push(n)` — dodanie nowego powiadomienia: bardzo często (tysiące na sekundę),\n" +
+            "- `takeTop()` — serwer wysyła ZAWSZE powiadomienie z najwyższym priorytetem i je usuwa: bardzo często " +
+            "(każda iteracja pętli wysyłkowej),\n" +
+            "- usuwanie konkretnego powiadomienia po id: NIE występuje (odbiorca nie anuluje),\n" +
+            "- duplikaty priorytetów normalne; porządek elementów o tym samym priorytecie nieistotny; " +
+            "nie iterujemy po kolejce i nie szukamy po id.\n\n" +
+            "Który kontener jest najlepszy?"
+          : "System alertów dyżurnego. Każdy obiekt to `Alert(id, severity, message)`; kolejka oczekujących " +
+            "osiąga miliony elementów — liczy się zwarta pamięć (lokalność cache).\n" +
+            "Operacje:\n\n" +
+            "- `push(a)` — dodanie nowego alertu: bardzo często,\n" +
+            "- `takeTop()` — dyżurny obsługuje ZAWSZE alert z najwyższym severity i go usuwa: bardzo często,\n" +
+            "- usuwanie konkretnego alertu po id: NIE występuje (nikt nie anuluje pojedynczego alertu),\n" +
+            "- duplikaty severity normalne; porządek elementów o tym samym severity nieistotny; " +
+            "nie iterujemy po kolejce i nie szukamy po id.\n\n" +
+            "Który kontener jest najlepszy?",
+        en: push
+          ? "The server sends push notifications. Each object is a `Notification(id, priority, payload)`; the pending queue reaches millions of elements — compact memory matters (cache locality).\n" +
+            "Operations:\n\n" +
+            "- `push(n)` — adding a new notification: very often (thousands per second),\n" +
+            "- `takeTop()` — the server always sends the notification with the highest priority and removes it: very often (every iteration of the send loop),\n" +
+            "- removing a specific notification by id: never happens (recipients don't cancel),\n" +
+            "- duplicate priorities are normal; order among equal priorities is irrelevant; we don't iterate the queue or search by id.\n\n" +
+            "Which container is the best choice?"
+          : "The on-call alert system. Each object is an `Alert(id, severity, message)`; the pending queue reaches millions of elements — compact memory matters (cache locality).\n" +
+            "Operations:\n\n" +
+            "- `push(a)` — adding a new alert: very often,\n" +
+            "- `takeTop()` — the on-call person always handles the alert with the highest severity and removes it: very often,\n" +
+            "- removing a specific alert by id: never happens (nobody cancels a single alert),\n" +
+            "- duplicate severities are normal; order among equal severities is irrelevant; we don't iterate the queue or search by id.\n\n" +
+            "Which container is the best choice?",
+      },
+      code: null,
+      answer: {
+        kind: "single",
+        options: [
+          opt(
+            "map",
+            "`map` — też daje minimum przez `begin()` w O(1), ale utrzymuje pełny porządek, wskaźniki i iterację, których scenariusz nie potrzebuje — struktura bez płatnika",
+            "`map` — also gives the minimum via `begin()` in O(1), but maintains a full order, pointers and iteration the scenario does not need — structure without a beneficiary",
+          ),
+          opt(
+            "pq",
+            "`priority_queue` — kopiec: O(log n) `push`, O(1) `takeTop` (najwyższy priorytet), zwarta pamięć — zaprojektowany dokładnie po to, żeby zawsze brać ekstremum",
+            "`priority_queue` — heap: O(log n) `push`, O(1) `takeTop` (highest priority), compact memory — designed exactly to always take the extreme",
+          ),
+          opt(
+            "vector",
+            "`vector` — tablica trzymana posortowana: wstawienie w środek to przesunięcie elementów (O(n)) przy każdym pushu",
+            "`vector` — array kept sorted: inserting in the middle shifts elements (O(n)) on every push",
+          ),
+          opt(
+            "umap",
+            "`unordered_map` — brak porządku priorytetowego: `takeTop` stałby się przeglądaniem w poszukiwaniu maksymalnego priorytetu",
+            "`unordered_map` — no priority order: `takeTop` would become a scan for the maximum priority",
+          ),
+        ],
+        correctId: "pq",
+      },
+      explanation: {
+        pl:
+          "Operacje zredukowane do „dodaj” + „weź ekstremum”: kopiec robi push w O(log n) i top w O(1), na zwartej pamięci — " +
+          "przy milionach elementów to właśnie lokalność cache decyduje. `map` również daje minimum przez `begin()`, " +
+          "ale płaci wskaźnikami, pełnym porządkiem i iteracją, z których nikt nie korzysta. `vector` wstawia w O(n); " +
+          "`unordered_map` nie ma porządku, więc `takeTop` degradowałoby się do przeglądu. " +
+          "WAŻNE: gdyby anulowania po id były częste, kopiec odpada — nie ma wyszukiwania po kluczu; wtedy wygrywa mapa " +
+          "(zadanie o schedulerze deadline'ów pokazuje dokładnie ten dylemat).",
+        en:
+          "Operations reduced to “add” + “take the extreme”: the heap does push in O(log n) and top in O(1), on compact memory — " +
+          "with millions of elements it is exactly cache locality that decides. `map` also gives the minimum via `begin()`, " +
+          "but pays with pointers, a full order and iteration nobody uses. `vector` inserts in O(n); " +
+          "`unordered_map` has no order, so `takeTop` would degrade to a scan. " +
+          "IMPORTANT: if cancels by id were frequent, the heap loses — it has no keyed lookup; then the map wins " +
+          "(the deadline-scheduler task shows exactly this dilemma).",
+      },
+    };
+  },
+};
+
+// --- sequence-choice: bufor z usuwaniem w dowolnym miejscu (lista) ----------
+
+const bufferSenior: TaskVariant = {
+  id: "containers.sequence.buffer.senior",
+  archetype: "sequence-choice",
+  domain: "sequence",
+  level: "senior",
+  constraint: "arbitrary-erase-stable-pointers",
+  paramSpace: 2, // domena ∈ {silnik audio, bufor strumienia wideo}
+  build: (rng) => {
+    const audio = rng() < 0.5;
+    return {
+      archetype: "sequence-choice",
+      domain: "sequence",
+      level: "senior",
+      constraint: "arbitrary-erase-stable-pointers",
+      question: {
+        pl: audio
+          ? "Silnik audio odtwarza strumień z bufora. Każdy obiekt to `AudioChunk(id, samples, state)`; chunki kończą się " +
+            "w DOWOLNEJ kolejności — niekoniecznie takiej, w jakiej zostały dodane.\n" +
+            "Operacje:\n\n" +
+            "- `add(chunk)` — dodanie nowego chunka na koniec bufora: bardzo często,\n" +
+            "- `finish(chunk)` — zamknięcie chunka, który się skończył, w jego BIEŻĄCYM MIEJSCU (mamy iterator do tego miejsca): często,\n" +
+            "- moduł odtwarzania trzyma WSKAŹNIKI do aktywnych chunków — nie mogą zwisnąć przy dodawaniu ani przy zamykaniu innych,\n" +
+            "- wyszukiwanie po id i dostęp po indeksie: nie są potrzebne; kolejność = kolejność dodania.\n\n" +
+            "Który kontener jest najlepszy?"
+          : "Bufor strumienia wideo trzyma klatki. Każdy obiekt to `VideoFrame(id, data, state)`; klatki kończą się " +
+            "w DOWOLNEJ kolejności — dekoder nie oddaje ich koniecznie po kolei.\n" +
+            "Operacje:\n\n" +
+            "- `add(frame)` — dodanie nowej klatki na koniec bufora: bardzo często,\n" +
+            "- `finish(frame)` — zamknięcie klatki, która została wyświetlona, w jej BIEŻĄCYM MIEJSCU (mamy iterator do tego miejsca): często,\n" +
+            "- moduł renderujący trzyma WSKAŹNIKI do aktywnych klatek — nie mogą zwisnąć przy dodawaniu ani przy zamykaniu innych,\n" +
+            "- wyszukiwanie po id i dostęp po indeksie: nie są potrzebne; kolejność = kolejność dodania.\n\n" +
+            "Który kontener jest najlepszy?",
+        en: audio
+          ? "An audio engine plays a stream from a buffer. Each object is an `AudioChunk(id, samples, state)`; chunks finish in ANY order — not necessarily the order they were added.\n" +
+            "Operations:\n\n" +
+            "- `add(chunk)` — adding a new chunk at the end of the buffer: very often,\n" +
+            "- `finish(chunk)` — closing the chunk that finished, at its CURRENT spot (we hold an iterator to that spot): often,\n" +
+            "- the playback module holds POINTERS to active chunks — they must not dangle when adding or when closing others,\n" +
+            "- lookup by id and indexed access: not needed; order = insertion order.\n\n" +
+            "Which container is the best choice?"
+          : "A video stream buffer holds frames. Each object is a `VideoFrame(id, data, state)`; frames finish in ANY order — the decoder does not hand them over strictly in sequence.\n" +
+            "Operations:\n\n" +
+            "- `add(frame)` — adding a new frame at the end of the buffer: very often,\n" +
+            "- `finish(frame)` — closing the frame that was displayed, at its CURRENT spot (we hold an iterator to that spot): often,\n" +
+            "- the rendering module holds POINTERS to active frames — they must not dangle when adding or when closing others,\n" +
+            "- lookup by id and indexed access: not needed; order = insertion order.\n\n" +
+            "Which container is the best choice?",
+      },
+      code: null,
+      answer: {
+        kind: "single",
+        options: [
+          opt(
+            "vector",
+            "`vector` — tablica: dodanie na koniec bywa amortyzowane O(1), ale realokacja PRZENOSI elementy i unieważnia wskaźniki trzymane przez moduł; usunięcie w środku O(n)",
+            "`vector` — array: append is amortized O(1), but reallocation MOVES elements and invalidates the pointers held by the module; middle erase O(n)",
+          ),
+          opt(
+            "list",
+            "`list` — lista dwukierunkowa: dodanie na koniec O(1), usunięcie w znane miejsce O(1) (mamy iterator), a wskaźniki i iteratory zostają ważne przy dodawaniu",
+            "`list` — doubly-linked list: append O(1), erase at a known spot O(1) (we hold an iterator), and pointers/iterators stay valid across appends",
+          ),
+          opt(
+            "deque",
+            "`deque` — kontenery blokowe: usunięcie w środku (tam, gdzie kończy się chunk) przesuwa elementy — O(n)",
+            "`deque` — chunked containers: erasing in the middle (where the chunk ends) shifts elements — O(n)",
+          ),
+          opt(
+            "map",
+            "`map` — drzewo klucz→wartość: narzuca porządek po kluczu i wymaga unikalnych kluczy; scenario potrzebuje kolejności dodania i wskaźników",
+            "`map` — key→value tree: imposes key order and requires unique keys; the scenario needs append order and pointers",
           ),
         ],
         correctId: "list",
       },
       explanation: {
         pl:
-          "Twarda granica O(1) w NAJGORSZYM przypadku dla znanej pozycji ma tylko kontener węzłowy: `list`. " +
-          "`vector` ucieka amortyzacją — push_back bywa O(1), ale realokacja kopiuje wszystko naraz (skok); " +
-          "`map` daje O(log n) — solidnie, ale nie O(1); `unordered_map` ucieka średnią i rehashowi. " +
-          "Cena: wyszukiwanie po wartości w locie listy to nadal O(n) — w tym scenariuszu dozwolone.",
+          "Kluczowe jest „jak szybko USUWAĆ”: chunki zamykają się w dowolnym miejscu bufora, a my mamy iterator do miejsca — " +
+          "`list` usuwa w O(1) (przepięcie węzłów), a jej wskaźniki i iteratory zostają ważne przy dodawaniu, więc moduł " +
+          "odtwarzający może pracować dalej. `vector` przy realokacji przenosi wszystkie elementy (wskaźniki zwisają), " +
+          "a usuwanie w środku to O(n); `deque` usuwa w środku przez przesunięcie (O(n)); `map` wprowadza unikalne klucze " +
+          "i porządek, których scenario nie potrzebuje.",
         en:
-          "A hard O(1) WORST-CASE bound at a known position exists only in node-based containers: `list`. " +
-          "`vector` escapes via amortization — push_back is often O(1), but reallocation copies everything at once (a spike); " +
-          "`map` gives O(log n) — solid, but not O(1); `unordered_map` escapes via averages and rehashing. " +
-          "The price: searching a list by value is still O(n) — allowed in this scenario.",
+          "The key is “how fast can we REMOVE”: chunks finish at arbitrary spots in the buffer and we hold an iterator to the spot — " +
+          "`list` erases in O(1) (splicing nodes) and its pointers/iterators stay valid across appends, so the playback " +
+          "module can keep working. `vector` moves every element on reallocation (pointers dangle) " +
+          "and middle erase is O(n); `deque` erases in the middle by shifting (O(n)); `map` introduces unique keys " +
+          "and an order the scenario does not need.",
       },
     };
   },
 };
-
-// ---------------------------------------------------------------------------
-// Archetype: pitfall-fix — klasyczne pułapki kontenerów
-// ---------------------------------------------------------------------------
-
-const eraseLoopJunior: TaskVariant = {
-  id: "containers.pitfall.erase.junior",
-  archetype: "pitfall-fix",
-  domain: "pitfall",
-  level: "junior",
-  constraint: "erase-invalidation",
-  paramSpace: 2, // kontener ∈ {vector, list}
-  build: (rng) => {
-    const vec = rng() < 0.5;
-    const cont = vec ? "std::vector<int>" : "std::list<int>";
-    return {
-      archetype: "pitfall-fix",
-      domain: "pitfall",
-      level: "junior",
-      constraint: "erase-invalidation",
-      question: {
-        pl:
-          "Pętla usuwa z kontenera `" + cont + "` elementy spełniające warunek. Co jest nie tak i jaka jest poprawna poprawka?",
-        en:
-          "This loop removes elements satisfying a condition from a `" + cont + "` container. What is wrong, and what is the correct fix?",
-      },
-      code: [
-        "for (auto it = c.begin(); it != c.end(); ++it) {",
-        "  if (shouldRemove(*it)) {",
-        "    c.erase(it);      // ← bug",
-        "  }",
-        "}",
-      ].join("\n"),
-      answer: {
-        kind: "single",
-        options: [
-          opt(
-            "fix-erase",
-            "`erase(it)` unieważnia iterator do usuniętego elementu, więc następne `++it` to undefined behavior. Poprawka: `it = c.erase(it)` (a `++it` tylko w gałęzi „nie usuwaj”)",
-            "`erase(it)` invalidates the iterator to the erased element, so the following `++it` is undefined behavior. Fix: `it = c.erase(it)` (and `++it` only in the “do not erase” branch)",
-          ),
-          opt(
-            "safe",
-            "Nic — `erase(it)` automatycznie poprawia iterator, pętla jest bezpieczna",
-            "Nothing — `erase(it)` fixes up the iterator automatically, the loop is safe",
-          ),
-          opt(
-            "list-safe",
-            "Problem dotyczy tylko `vector`; `list` radzi sobie z tym bezpiecznie",
-            "The problem is `vector`-only; `list` handles this safely",
-          ),
-          opt(
-            "reverse",
-            "Poprawką jest iterowanie od tyłu (`rbegin`/`rend`) — wtedy erase jest zawsze bezpieczny",
-            "The fix is iterating from the back (`rbegin`/`rend`) — then erase is always safe",
-          ),
-        ],
-        correctId: "fix-erase",
-      },
-      explanation: {
-        pl:
-          "`erase` unieważnia iterator do usuniętego elementu — w obu kontenerach. Standard zwraca iterator do NASTĘPNEGO elementu, " +
-          "więc idiom to `it = c.erase(it)` bez osobnego `++it` po usunięciu (alternatywy: `std::erase_if(c, pred)` od C++20 " +
-          "albo idiom erase-remove dla `vector`). Odwrotna iteracja nie pomaga — problem leży w unieważnieniu, nie w kierunku.",
-        en:
-          "`erase` invalidates the iterator to the erased element — in both containers. The standard returns an iterator to the NEXT element, " +
-          "so the idiom is `it = c.erase(it)` without a separate `++it` after erasing (alternatives: `std::erase_if(c, pred)` since C++20, " +
-          "or the erase-remove idiom for `vector`). Reverse iteration does not help — the problem is invalidation, not direction.",
-      },
-    };
-  },
-};
-
-const danglingRefsMid: TaskVariant = {
-  id: "containers.pitfall.refs.mid",
-  archetype: "pitfall-fix",
-  domain: "pitfall",
-  level: "mid",
-  constraint: "reallocation-invalidation",
-  paramSpace: 2, // wariant ∈ {capacity przekroczona, capacity wystarcza}
-  build: (rng) => {
-    const over = rng() < 0.5;
-    return {
-      archetype: "pitfall-fix",
-      domain: "pitfall",
-      level: "mid",
-      constraint: "reallocation-invalidation",
-      question: {
-        pl: over
-          ? "Vektor ma zarezerwowane miejsce na 4 elementy, a dostaje 5. Co się stanie przy użyciu wskaźników `watchers`?"
-          : "Vektor ma zarezerwowane miejsce na 100 elementów i dostaje dokładnie 100. Co się stanie przy użyciu wskaźników `watchers`?",
-        en: over
-          ? "A vector reserved room for 4 elements and then gets 5. What happens when the `watchers` pointers are used?"
-          : "A vector reserved room for 100 elements and gets exactly 100. What happens when the `watchers` pointers are used?",
-      },
-      code: over
-        ? [
-            "std::vector<Item> items;",
-            "items.reserve(4);",
-            "",
-            "for (int i = 0; i < 4; i++) items.push_back(Item{i});",
-            "",
-            "std::vector<Item*> watchers;",
-            "for (auto &item : items) watchers.push_back(&item); // pointers into the vector",
-            "",
-            "items.push_back(Item{4});   // 5th element > capacity 4",
-            "",
-            "for (auto *w : watchers) use(*w);   // ???",
-          ].join("\n")
-        : [
-            "std::vector<Item> items;",
-            "items.reserve(100);",
-            "",
-            "for (int i = 0; i < 100; i++) items.push_back(Item{i});",
-            "",
-            "std::vector<Item*> watchers;",
-            "for (auto &item : items) watchers.push_back(&item); // pointers into the vector",
-            "",
-            "// brak push_back po zarezerwowaniu — capacity wystarcza",
-            "",
-            "for (auto *w : watchers) use(*w);   // ???",
-          ].join("\n"),
-      answer: {
-        kind: "single",
-        options: over
-          ? [
-              opt(
-                "dangle",
-                "Ostatni `push_back` przekroczył capacity — realokacja przeniosła elementy pod nowy adres; wskaźniki w `watchers` zwisły, a ich użycie to undefined behavior",
-                "The last `push_back` exceeded capacity — reallocation moved the elements to a new address; the `watchers` pointers dangle and using them is undefined behavior",
-              ),
-              opt(
-                "never-move",
-                "Nic — elementy `vector` nigdy nie zmieniają adresu po stworzeniu",
-                "Nothing — `vector` elements never change address after creation",
-              ),
-              opt(
-                "old-valid",
-                "Tylko nowy element jest problematyczny — stare wskaźniki pozostają ważne",
-                "Only the new element is problematic — old pointers remain valid",
-              ),
-              opt(
-                "crash",
-                "Program awaruje deterministycznie w miejscu `push_back`",
-                "The program crashes deterministically at the `push_back`",
-              ),
-            ]
-          : [
-              opt(
-                "valid",
-                "Nic — `reserve(100)` zagwarantowało miejsce na wszystkie 100 elementów; realokacji nie było, wskaźniki pozostają ważne",
-                "Nothing — `reserve(100)` guaranteed room for all 100 elements; no reallocation happened, the pointers remain valid",
-              ),
-              opt(
-                "dangle",
-                "Wszystkie wskaźniki zwisły — każdy `push_back` przenosi elementy pod nowy adres",
-                "All pointers dangle — every `push_back` moves the elements to a new address",
-              ),
-              opt(
-                "last-only",
-                "Ważny jest tylko ostatni wskaźnik — reszta jest bezpieczna",
-                "Only the last pointer matters — the rest are safe",
-              ),
-              opt(
-                "crash",
-                "Program awaruje deterministycznie przy jednym z wywołań `push_back`",
-                "The program crashes deterministically at one of the `push_back` calls",
-              ),
-            ],
-        correctId: over ? "dangle" : "valid",
-      },
-      explanation: {
-        pl: over
-          ? "`reserve(4)` gwarantuje miejsce tylko na 4 elementy; piąty `push_back` zmusza vector do realokacji: " +
-            "nowy, większy bufor, skopiowanie elementów i zwolnienie starego — wszystkie wskaźniki i referencje do starych elementów zwisły. " +
-            "Reguła: po `reserve` można bezpiecznie trzymać wskaźniki DOKŁADNIE dopóki liczba elementów nie przekroczy capacity."
-          : "`reserve(100)` gwarantuje, że żaden `push_back` do 100. elementu nie wymusi realokacji — adresy elementów są stabilne, " +
-            "więc idiom „rezerwacja + wskaźniki” jest tu poprawny. Wystarczy JEDEN element więcej (101.) i realokacja urywa wszystkie wskaźniki. " +
-            "Dla porównania: `list` i `map` mają wskaźniki stabilne z definicji, ale płaci się za to pamięcią i brakiem dostępu losowego.",
-        en: over
-          ? "`reserve(4)` guarantees room for only 4 elements; the fifth `push_back` forces reallocation: " +
-            "a new, larger buffer, copied elements and the old buffer freed — every pointer and reference into the old elements dangles. " +
-            "Rule: after `reserve` you may safely hold pointers EXACTLY until the element count exceeds capacity."
-          : "`reserve(100)` guarantees that no `push_back` up to the 100th element forces reallocation — element addresses are stable, " +
-            "so the “reserve + pointers” idiom is valid here. One more element (the 101st) and reallocation breaks every pointer. " +
-            "For comparison: `list` and `map` have stable pointers by definition, but pay for it in memory and no random access.",
-      },
-    };
-  },
-};
-
-const rehashSenior: TaskVariant = {
-  id: "containers.pitfall.rehash.senior",
-  archetype: "pitfall-fix",
-  domain: "pitfall",
-  level: "senior",
-  constraint: "rehash-iterator-vs-reference",
-  paramSpace: 2, // co trzymamy ∈ {iterator, referencja}
-  build: (rng) => {
-    const iter = rng() < 0.5;
-    return {
-      archetype: "pitfall-fix",
-      domain: "pitfall",
-      level: "senior",
-      constraint: "rehash-iterator-vs-reference",
-      question: {
-        pl: iter
-          ? "Po pętli z 1000 wstawiami (która wymusza rehash) co można powiedzieć o `held` — iteratorze do elementu 7?"
-          : "Po pętli z 1000 wstawiami (która wymusza rehash) co można powiedzieć o `held` — referencji do elementu 7?",
-        en: iter
-          ? "After the loop of 1000 insertions (which forces a rehash), what can be said about `held` — an iterator to element 7?"
-          : "After the loop of 1000 insertions (which forces a rehash), what can be said about `held` — a reference to element 7?",
-      },
-      code: [
-        "std::unordered_map<int, Session> sessions;",
-        "sessions.reserve(64);",
-        "for (int i = 0; i < 64; i++) sessions.emplace(i, Session{i});",
-        "",
-        iter
-          ? "auto held = sessions.find(7);          // iterator"
-          : "Session &held = sessions.at(7);        // referencja",
-        "",
-        "for (int i = 1000; i < 2000; i++) {",
-        "  sessions.emplace(i, Session{i});         // load factor > 1 → rehash",
-        "}",
-        "",
-        "use(held);   // ???",
-      ].join("\n"),
-      answer: {
-        kind: "single",
-        options: [
-          opt(
-            "dangles",
-            "`held` już nie jest ważny — rehash unieważnił to, co trzymamy",
-            "`held` is no longer valid — the rehash invalidated what we hold",
-          ),
-          opt(
-            "valid",
-            "`held` pozostaje ważny — rehash nie wpływa na to, co trzymamy",
-            "`held` remains valid — the rehash does not affect what we hold",
-          ),
-          opt(
-            "no-rehash",
-            "Nie wystąpi rehash — `reserve(64)` wystarcza na wszystkie wstawienia",
-            "No rehash happens — `reserve(64)` suffices for all insertions",
-          ),
-          opt(
-            "crash",
-            "Kontener awaruje przy pierwszym wstawieniu po `reserve`",
-            "The container crashes at the first insertion after `reserve`",
-          ),
-        ],
-        correctId: iter ? "dangles" : "valid",
-      },
-      explanation: {
-        pl: iter
-          ? "Rehash przepisuje elementy do nowych bucketów i UNIEWAŻNIA WSZYSTKIE iteratory — iterator do elementu 7 zwisa, " +
-            "a jego użycie to undefined behavior. Gwarancje `unordered_map`: rehash psuje iteratory, ale NIE psuje referencji " +
-            "i wskaźników do elementów (te żyją, dopóki dany element nie zostanie usunięty). " +
-            "W kontenerach węzłowych (`list`, `map`, `set`) wstawienie nie unieważni nawet iteratorów."
-          : "Referencje i wskaźniki do elementów `unordered_map` PRZETRWĄJĄ rehash — standard unieważni je wyłącznie " +
-            "usunięciem danego elementu. To iteratory są psute przez rehash (elementy trafiają do nowych bucketów). " +
-            "Reguła kciuka: po operacjach, które mogą zmodyfikować `unordered_map`, odświeżaj iteratory; referencje możesz trzymać, " +
-            "dopóki element żyje. W `map` i `set` stabilne są obie — z wyjątkiem usunięcia danego elementu.",
-        en: iter
-          ? "A rehash re-hashes elements into new buckets and INVALIDATES ALL iterators — the iterator to element 7 dangles, " +
-            "and using it is undefined behavior. `unordered_map` guarantees: a rehash breaks iterators but NOT references/pointers " +
-            "to elements (those live until the element is erased). " +
-            "In node containers (`list`, `map`, `set`) an insert does not even invalidate iterators."
-          : "References and pointers to `unordered_map` elements SURVIVE a rehash — the standard invalidates them only by erasing " +
-            "that element. It is iterators that the rehash breaks (elements move to new buckets). " +
-            "Rule of thumb: after operations that may modify an `unordered_map`, refresh iterators; references you may keep while the element lives. " +
-            "In `map` and `set` both are stable — except for the erased element itself.",
-      },
-    };
-  },
-};
-
 // ---------------------------------------------------------------------------
 // Rejestr + pojemność (PLAN.md §3: zliczyć kombinacje)
 // ---------------------------------------------------------------------------
 
 export const CONTAINERS_VARIANTS: TaskVariant[] = [
+  // scenario-choice
   connectionsJunior,
-  schedulerMid,
-  realtimeSenior,
+  cartJunior,
+  prioritySenior,
+  // sequence-choice
   undoJunior,
   taskQueueMid,
   mergeSenior,
+  bufferSenior,
+  // membership-choice
   seenIdsJunior,
+  firewallJunior,
   sortedTagsMid,
+  dupTrackerMid,
+  presenceMid,
+  // + scenariusze zaawansowane (dobór kontenera)
+  schedulerMid,
+  realtimeSenior,
   rangesSenior,
-  complexityBasicJunior,
-  complexityTotalsMid,
-  guaranteeSenior,
-  eraseLoopJunior,
-  danglingRefsMid,
-  rehashSenior,
 ];
 
 /** Liczba kombinacji: warianty × przestrzeń ich parametrów. */

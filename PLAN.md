@@ -71,15 +71,19 @@
   kontenera i uzasadnia wybór kosztem operacji: jak szybko dodać, jak szybko
   usunąć, czy wyszukiwanie jest w ogóle potrzebne i jak często wypada w stosunku
   do pozostałych operacji.
-- **Generowanie proceduralne:** 5 archetypów × 3 poziomy = 15 wariantów:
-  scenario-choice (menedżer połączeń ×3 domeny, scheduler deadline'ów,
-  sztywna granica czasu rzeczywistego), sequence-choice (undo/LIFO, kolejka
-  FIFO z dostępem po pozycji, scalanie ze `splice`), membership-choice
-  (deduplikacja, unikalne + posortowane, zapytania zakresowe), complexity
-  (6 par „operacja → złożoność”, 3 miksy kosztów łącznych, gwarantowane O(1)),
-  pitfall-fix (erase w pętli, realokacja vs `reserve`, rehash: iterator vs
-  referencja). Parametry = domeny i liczby. Pojemność: **36 instance**
-  (łącznie 31 + 36 + 13 = 80).
+- **Generowanie proceduralne — DRUGA KOREKTA tego samego dnia (po przeglądzie
+  Marka):** wszystkie zadania kategorii to WYŁĄCZNIE dobór kontenera do
+  sytuacji. Quizy złożoności („czas dostępu w `std::map`”) i pułapki kodowe
+  (erase w pętli, realokacja, rehash) WYPADAJĄ z kategorii — wiedza
+  o złożoności żyje w wyjaśnieniach po odpowiedzi. Archetypy (5 wariantów
+  na poziom = 15): scenario-choice (menedżer połączeń ×3 domeny, koszyk
+  z wartościami, scheduler deadline'ów, sztywna granica czasu rzeczywistego,
+  kolejka priorytetowa bez anulowań), sequence-choice (undo/LIFO, kolejka
+  FIFO z dostępem po pozycji, scalanie ze `splice`, bufor z usuwaniem
+  w dowolnym miejscu), membership-choice (deduplikacja, firewall/allowlist,
+  unikalne + posortowane, duplikaty + porządek → multiset, obecność
+  z częstymi zmianami, zapytania zakresowe). Parametry = domeny i liczby.
+  Pojemność: **31 instance** (łącznie 31 + 31 + 13 = 75).
 - **Ocena:** single-select; wyjaśnienie po odpowiedzi porównuje koszty operacji
   (O(1)/O(log n)/O(n) plus mnożnik częstotliwości) — celowo pod kryterium Marka:
   „jak szybko reaguje algorytm i jak często poszczególne operacje się wykonują”.
@@ -141,7 +145,7 @@ threads); smoke test w przeglądarce: pełny bieg Kontenery junior→senior
 (w tym multi-select w jednym ticku), bieg Promptowanie AI junior 3/3 + bramka,
 przełącznik PL/EN w trakcie biegu, wynik ogólny z realnymi danymi.
 *(Korekta 12.12: archetypy Dockerowe kategorii Kontenery zastąpiono strukturami
-danych — patrz piąty blok decyzji §0; pojemność puli Kontenery: 36 instance.)*
+danych — patrz piąty blok decyzji §0 z drugą korektą; pojemność puli Kontenery: 31 instance.)*
 
 **Faza 5 — Wynik ogólny + dopracowanie** ✅ (12.12.2026)
 Agregacja międzykategoryjna, dopracowanie UI, testy.
@@ -168,7 +172,7 @@ wynik ogólny z realnymi danymi, dark mode (emulacja CDP).
 - **Seedowanie:** deterministyczne na sesję, żeby wynik był powtarzalny w obrębie jednej sesji.
 - **Antypowtórze:** unikać powtórzeń tej samej kombinacji w sesji (historia / cooldown).
 - **Pojemność:** zliczyć kombinacje; cel: liczność ≫ oczekiwana liczba kandydatów.
-  Stan (po korekcie 12.12): threads 31 + containers 36 + ai-prompting 13 = 80 instance
+  Stan (po drugiej korekcie 12.12): threads 31 + containers 31 + ai-prompting 13 = 75 instance
   (licznik: `combinationCount()` w `src/generator/index.ts`, display w stopce
   kategorii). Pula rośnie przy dopracowywaniu wariantów.
 - **Działanie:** po stronie przeglądarki (bez Backendu), więc zgodne z „zero danych na serwerze".
@@ -222,7 +226,8 @@ Wszystkie trzy oceniają się kliencko (wybór opcji / dopasowanie do wzorca) �
 6. ~~Faza 5 — dopracowanie~~ — ✅ gotowa 12.12.2026 (§2: testy `npm test`,
    dopracowanie UI, pełne biegi end-to-end zweryfikowane w node i w przeglądarce).
 7. ~~Korekta kategorii Kontenery~~ — ✅ 12.12.2026: struktury danych zamiast
-   Dockera (15 wariantów / 36 instance; piąty blok decyzji §0).
+   Dockera; po drugiej korekcie: wyłącznie dobór kontenera do sytuacji
+   (15 wariantów / 31 instance; piąty blok decyzji §0).
 
 **MVP jest domknięte.** Kolejne kroki (opcjonalne, do decyzji Marka):
 
