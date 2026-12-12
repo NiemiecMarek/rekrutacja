@@ -1,6 +1,7 @@
 # Rekrutacja — plan prac
 
-> Status: **tylko plan, brak kodu.** Dokument roboczy, dopracowany po decyzjach z 12.12.2026.
+> Status: **w realizacji — Fazy 1–3 gotowe (12.12.2026).** Dokument roboczy,
+> dopracowany po decyzjach z 12.12.2026.
 > Opis i założenia: [`README.md`](./README.md)
 
 ---
@@ -21,6 +22,23 @@
   (single/multi-select lub krótki tekst normalizowany), ocena natychmiast w przeglądarce.
 - **Wynik ogólny:** per kategoria (ranga + podpoziom) + jeden wynik syntetyczny =
   **najniższa wspólna ranga** („najsłabsze ogniwo"); bez uśredniania.
+
+### Decyzje z 12.12.2026 (trzeci blok — Faza 3: mechanika przejść)
+
+- **Bramka 3/3 (bardzo strict):** poziom zaliczony dopiero przy wszystkich 3
+  poprawnych zadaniach; przy błędzie bieg kończy się na tym poziomie
+  (README §4: „nie zaliczy juniora → intern").
+- **One-shot:** błędna odpowiedź kończy zadanie — wyjaśnienie → następne zadanie
+  z puli poziomu; 3 zadania = 3 próby, bez powtórek.
+- **Ranga** = najwyższy zaliczony poziom (0 zaliczeń → **intern**);
+  **podpoziom kategorii** = podpoziom najwyższego zaliczonego poziomu
+  (1/3 wczesny, 2/3 normalny, 3/3 zaawansowany).
+- Konsekwencja twardej bramki: zaliczony poziom zawsze daje „zaawansowany”;
+  „wczesny”/„normalny” widoczne w rozbiciu poziomów nie zaliczonych.
+- **Ranga ogólna** = najniższa wspólna ranga spośród kategorii z wynikiem
+  (kategorie bez wyniku nie uczestniczą).
+- **Restart** = nowy bieg kategorii; stary wynik znika z wyniku ogólnego,
+  dopóki nowy bieg się nie skończy.
 
 ## 1. Proponowana architektura
 
@@ -56,8 +74,15 @@ liczbową (`src/generator/threads.ts`), runner z antypowtórkami + licznik pojem
 parametrów). Build + lint czysto; smoke test w przeglądarce (PL/EN, wszystkie poziomy, single/multi,
 antypowtórki; po drodze naprawiony batching React przy multi-select).
 
-**Faza 3 — Logika przejść poziomów**
+**Faza 3 — Logika przejść poziomów** ✅ (12.12.2026)
 Bramki junior → mid → senior, podpoziomy z 3 zadań, liczenie rangi kategorii i wyświetlanie wyniku.
+Wykonane: maszynka stanów biegu (`src/run.ts`: fazy running/gate/finished, bramka 3/3, one-shot,
+`computeResult`/`overallRank` — czyste funkcje), kontrolowana karta zadania (`src/components/TaskCard.tsx`),
+widok biegu z ekranami start/bramka/wynik (`src/components/CategoryRun.tsx`), progres wyciągnięty
+do `App` (ulotny, przeżywa zmianę zakładki), wynik ogólny z realnymi danymi (ranga per kategoria +
+najniższa wspólna ranga + rozbicie per poziom). Weryfikacja: build + lint czysto, 12 testów logiki
+wszystkich ścieżek bramek (node), smoke test w przeglądarce (PL/EN: start → zadania → bramka →
+wynik → ogólne → restart).
 
 **Faza 4 — Pozostałe kategorie**
 Kontenery, następnie promptowanie AI (scenariusze z §4).
@@ -118,9 +143,8 @@ Wszystkie trzy oceniają się kliencko (wybór opcji / dopasowanie do wzorca) �
 1. ~~Decyzja Marka nad pytaniami 1–3 z §5~~ — ✅ zamknięte 12.12.2026.
 2. ~~Faza 1 — szkielet SPA~~ — ✅ gotowe 12.12.2026.
 3. ~~Faza 2 — generator zadań (wielowątkowość)~~ — ✅ gotowe 12.12.2026 (§2).
-4. **Faza 3 — logika przejść poziomów:** bramki junior → mid → senior na 3 zadaniach
-   per poziom (podpoziom: 1/3 wczesny, 2/3 normalny, 3/3 zaawansowany — decyzja §0),
-   liczenie rangi kategorii, zapis progresu w sesji (ulotny), wyświetlanie wyniku
-   kategorii + propagacja do wyniku ogólnego (najniższa wspólna ranga — decyzja §0).
-   Uwaga projektowa: obecna karta zadania generuje pytania „na żądanie" — Faza 3 spinają
-   to w sekwencję 3 zadań z bramką przejścia.
+4. ~~Faza 3 — logika przejść poziomów~~ — ✅ gotowa 12.12.2026 (§2; bramka 3/3 i one-shot
+   z trzeciego bloku decyzji §0).
+5. **Faza 4 — pozostałe kategorie:** Kontenery, następnie promptowanie AI (scenariusze z §4).
+   Uwaga: karta zadań jest już kontrolowana (`TaskCard`) i kategoria dopina się do biegu
+   przez rejestr generatorów (`src/generator/index.ts` — jeden wpis = nowa kategoria).

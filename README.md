@@ -51,20 +51,29 @@ To serce projektu. Zadania istnieją na poziomach **junior → mid → senior**.
 
 - **Nie zaliczy juniora** → kategoria = **intern**.
 - **Zaliczy juniora** → odblokowują się zadania **mid**; kandydat może być oceniony jako **junior**.
-- **Zaliczy choć jedno mid** → może być oceniony jako **mid**.
-- **Zaliczy choć jedno senior** → może być oceniony jako **senior**.
+- **Zaliczy mid** → może być oceniony jako **mid**.
+- **Zaliczy senior** → może być oceniony jako **senior**.
 
-### Podpoziomy (3 zadania na poziom)
+### Bramka i podpoziomy (3 zadania na poziom)
 
-Aby rozróżnić **wczesny / normalny / zaawansowany** w obrębie mid i senior, każda kategoria ma **3 zadania** na dany poziom. Liczba zaliczonych zadań definiuje podpoziom, np.:
+Każdy poziom ma **3 zadania**. Mechanika (decyzje 12.12.2026):
 
-| zaliczone z 3 | podpoziom |
+- **Bramka 3/3** — poziom zaliczony dopiero przy wszystkich 3 poprawnych zadaniach.
+- **One-shot** — błędna odpowiedź kończy zadanie: kandydat widzi wyjaśnienie i przechodzi
+  do następnego zadania z puli poziomu. 3 zadania = 3 próby, bez powtórek.
+- **Nie zaliczy poziomu** — bieg kończy się na tym poziomie i kandydat dostaje wynik
+  (ranga = najwyższy zaliczony poziom).
+
+Liczba poprawnych z 3 definiuje podpoziom:
+
+| poprawne z 3 | podpoziom |
 |---|---|
 | 1 | wczesny |
 | 2 | normalny |
 | 3 | zaawansowany |
 
-> Dokładne mapowanie "ile z 3 → który podpoziom" oraz **mechanika samej oceny** (co znaczy "zaliczyć" zadanie) są celowo **odłożone** — zgodnie z ustaleniem nie skupiamy się teraz na ocenie.
+> Konsekwencja twardej bramki: zaliczony poziom zawsze daje podpoziom „zaawansowany”;
+> „wczesny” i „normalny” pojawiają się w rozbiciu poziomów, których kandydat nie zaliczył.
 
 ## 5. Dynamiczna generacja zadań
 
