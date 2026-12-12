@@ -22,3 +22,6 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Testy logiki (Faza 5) — katalog z wynikiem kompilacji testów
+.test-build
