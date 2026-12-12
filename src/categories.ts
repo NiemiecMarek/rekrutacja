@@ -19,8 +19,9 @@ export const CATEGORIES: Category[] = [
     namePl: "Kontenery",
     nameEn: "Containers",
     descPl:
-      "Obrazy, warstwy, woluminy, sieć i podstawy bezpieczeństwa Dockerów.",
-    descEn: "Images, layers, volumes, networking and Docker security basics.",
+      "Struktury danych w praktyce: dobór vectora, listy, mapy czy setu do scenariusza — koszt i częstotliwość operacji.",
+    descEn:
+      "Data structures in practice: choosing vector, list, map or set for a scenario — operation cost and frequency.",
     order: 2,
   },
   {
