@@ -6,7 +6,45 @@
   --accent: #2f6fed;
   --accent-soft: #e8effd;
   --border: #dde2ea;
+  /* Semantyczne kolory stanów (Faza 5 — bez kolorów zaszytych w regułach). */
+  --ok: #2e9e5b;
+  --ok-soft: #e7f6ec;
+  --bad: #d64545;
+  --bad-soft: #fdecec;
+  --code-bg: #f2f4f8;
+  --on-accent: #ffffff;
+  /* Kolory rang (Faza 5): intern → senior, coraz wyrazistsze. */
+  --rank-intern: #5b6472;
+  --rank-junior: #2f6fed;
+  --rank-mid: #2e9e5b;
+  --rank-senior: #b07d10;
   font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+/* Dark mode wg preferencji systemowej (Faza 5) — bez przełącznika w UI. */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #13161c;
+    --surface: #1b202a;
+    --text: #e7eaf0;
+    --muted: #98a1b0;
+    --accent: #7aa2ff;
+    --accent-soft: #23304d;
+    --border: #2c3442;
+    --ok: #4cc47d;
+    --ok-soft: #16301f;
+    --bad: #e06060;
+    --bad-soft: #33191c;
+    --code-bg: #171c26;
+    --on-accent: #10131a;
+    --rank-intern: #98a1b0;
+    --rank-junior: #7aa2ff;
+    --rank-mid: #4cc47d;
+    --rank-senior: #d9a62e;
+  }
+  .code-block {
+    color: #d5dae3;
+  }
 }
 
 * {
@@ -60,7 +98,7 @@ body {
 .lang-btn.active {
   background: var(--accent);
   border-color: var(--accent);
-  color: #fff;
+  color: var(--on-accent);
 }
 
 .tabs {
@@ -199,12 +237,12 @@ body {
 .btn-primary {
   background: var(--accent);
   border-color: var(--accent);
-  color: #fff;
+  color: var(--on-accent);
   margin-top: 14px;
 }
 
 .btn-primary:hover:not(:disabled) {
-  color: #fff;
+  color: var(--on-accent);
   filter: brightness(1.08);
 }
 
@@ -247,7 +285,7 @@ body {
 }
 
 .code-block {
-  background: #f2f4f8;
+  background: var(--code-bg);
   border: 1px solid var(--border);
   border-radius: 8px;
   padding: 12px 14px;
@@ -295,13 +333,13 @@ body {
 }
 
 .option-correct {
-  border-color: #2e9e5b;
-  background: #e7f6ec;
+  border-color: var(--ok);
+  background: var(--ok-soft);
 }
 
 .option-wrong {
-  border-color: #d64545;
-  background: #fdecec;
+  border-color: var(--bad);
+  background: var(--bad-soft);
 }
 
 .text-answer {
@@ -319,13 +357,13 @@ body {
 }
 
 .feedback-ok {
-  background: #e7f6ec;
-  border: 1px solid #2e9e5b;
+  background: var(--ok-soft);
+  border: 1px solid var(--ok);
 }
 
 .feedback-bad {
-  background: #fdecec;
-  border: 1px solid #d64545;
+  background: var(--bad-soft);
+  border: 1px solid var(--bad);
 }
 
 .feedback-explanation {
@@ -367,11 +405,11 @@ body {
 }
 
 .pip-ok {
-  background: #2e9e5b;
+  background: var(--ok);
 }
 
 .pip-bad {
-  background: #d64545;
+  background: var(--bad);
 }
 
 .btn-ghost {
@@ -422,4 +460,117 @@ body {
 
 .result-actions .btn-primary {
   margin-top: 0;
+}
+
+/* --- Faza 5: dopracowanie --- */
+
+/* Stepper poziomów biegu (junior → mid → senior). */
+.stepper {
+  display: inline-flex;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+
+.step {
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--muted);
+  border-radius: 999px;
+  padding: 2px 10px;
+  font-size: 0.75rem;
+}
+
+.step-done {
+  color: var(--ok);
+  border-color: var(--ok);
+  background: var(--ok-soft);
+}
+
+.step-current {
+  color: var(--accent);
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  font-weight: 600;
+}
+
+/* Potwierdzenie restartu w trakcie biegu (dwa kroki). */
+.restart-confirm {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-left: auto;
+}
+
+.restart-hint {
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+
+.btn-confirm {
+  border: 1px solid var(--bad);
+  background: var(--surface);
+  color: var(--bad);
+  border-radius: 8px;
+  padding: 4px 12px;
+  cursor: pointer;
+  font-size: 0.85rem;
+}
+
+.btn-confirm:hover {
+  background: var(--bad-soft);
+}
+
+/* Kolorowane rangi (wynik kategorii + wynik ogólny). */
+.rank-intern {
+  color: var(--rank-intern);
+}
+
+.rank-junior {
+  color: var(--rank-junior);
+}
+
+.rank-mid {
+  color: var(--rank-mid);
+}
+
+.rank-senior {
+  color: var(--rank-senior);
+}
+
+.rank-text {
+  font-weight: 700;
+}
+
+/* Opis kategorii na ekranie startu. */
+.placeholder-desc {
+  color: var(--text);
+  font-size: 0.95rem;
+}
+
+/* A11y: widoczny focus z klawiatury. */
+button:focus-visible,
+input:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* Wąskie ekrany. */
+@media (max-width: 520px) {
+  .app {
+    padding: 16px 10px 32px;
+  }
+
+  .header-title {
+    font-size: 1.4rem;
+  }
+
+  .result-actions .btn {
+    flex: 1 1 auto;
+    text-align: center;
+  }
+
+  .restart-confirm {
+    margin-left: 0;
+  }
 }

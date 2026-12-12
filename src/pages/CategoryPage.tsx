@@ -34,7 +34,7 @@ export default function CategoryPage({
       <h2>{lang === "pl" ? category.namePl : category.nameEn}</h2>
       {hasGenerator(category.id) ? (
         <CategoryRun
-          categoryId={category.id}
+          category={category}
           lang={lang}
           run={run}
           onStart={onStart}

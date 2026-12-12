@@ -100,9 +100,7 @@ export default function App() {
         )}
       </main>
 
-      <footer className="footer">
-        MVP: całość działa w przeglądarce — zero zapisu danych kandydata.
-      </footer>
+      <footer className="footer">{s.footerNote}</footer>
     </div>
   );
 }

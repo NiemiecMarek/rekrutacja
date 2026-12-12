@@ -12,8 +12,7 @@ export const STRINGS = {
     tabOverall: "Wynik ogólny",
     langLabel: "Język",
     categoryPlaceholderTitle: "Ta kategoria jest w budowie",
-    categoryPlaceholderBody:
-      "Generator dla tej kategorii jest w planie (Faza 4).",
+    categoryPlaceholderBody: "Generator dla tej kategorii jest w planie.",
     overallTitle: "Wynik ogólny",
     overallIntro:
       "Podsumowanie rang ze wszystkich kategorii. Wynik ogólny to najniższa wspólna ranga („najsłabsze ogniwo”).",
@@ -61,6 +60,11 @@ export const STRINGS = {
     taskSpaceSuffix: "wariantów",
     issuedPrefix: "wydano:",
     sessionPrefix: "sesja",
+    // --- Faza 5: dopracowanie ---
+    footerNote: "MVP: całość działa w przeglądarce — zero zapisu danych kandydata.",
+    btnRestartConfirm: "Potwierdź restart",
+    btnCancel: "Anuluj",
+    restartConfirmHint: "Bieżący bieg i jego postęp zostaną utracone.",
   },
   en: {
     appTitle: "Recruitment",
@@ -69,7 +73,7 @@ export const STRINGS = {
     tabOverall: "Overall result",
     langLabel: "Language",
     categoryPlaceholderTitle: "This category is under construction",
-    categoryPlaceholderBody: "The generator for this category is planned (Phase 4).",
+    categoryPlaceholderBody: "The generator for this category is planned.",
     overallTitle: "Overall result",
     overallIntro:
       "Summary of ranks across all categories. The overall result is the lowest common rank (\"weakest link\").",
@@ -117,6 +121,11 @@ export const STRINGS = {
     taskSpaceSuffix: "variants",
     issuedPrefix: "issued:",
     sessionPrefix: "session",
+    // --- Phase 5: polish ---
+    footerNote: "MVP: everything runs in the browser — zero candidate data stored.",
+    btnRestartConfirm: "Confirm restart",
+    btnCancel: "Cancel",
+    restartConfirmHint: "The current run and its progress will be lost.",
   },
 } as const;
 

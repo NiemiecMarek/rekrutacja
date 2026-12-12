@@ -562,7 +562,7 @@ const tracePrintJunior: ThreadsVariant = {
         ),
         opt(
           "no-guarantee",
-          "Output jest zawsze tamamen niedeterministyczny — nie ma żadnych gwarancji",
+          "Output jest zawsze całkowicie niedeterministyczny — nie ma żadnych gwarancji",
           "The output is always fully nondeterministic — there are no guarantees",
         ),
         opt(

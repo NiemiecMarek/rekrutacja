@@ -14,6 +14,9 @@ export interface Category {
   id: string;
   namePl: string;
   nameEn: string;
+  /** Krótki opis na ekranie startu (co sprawdza kategoria), PL/EN. */
+  descPl: string;
+  descEn: string;
   /** Kolejność zakładki na stronie głównej. */
   order: number;
 }

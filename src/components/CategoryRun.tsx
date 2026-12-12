@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { combinationCount, getSession } from "../generator";
 import {
   LEVEL_ORDER,
@@ -9,11 +10,11 @@ import {
   type RunState,
 } from "../run";
 import { sublevelText, t } from "../i18n";
-import type { Lang } from "../types";
+import type { Category, Lang, Level } from "../types";
 import TaskCard from "./TaskCard";
 
 interface Props {
-  categoryId: string;
+  category: Category;
   lang: Lang;
   /** Stan biegu z Appa (ulotny; przeżywa zmianę zakładki). null = bieg jeszcze nie wystartował. */
   run: RunState | null;
@@ -37,12 +38,41 @@ function Pips({ results }: { results: boolean[] }) {
   );
 }
 
-/** Ekran startu — zasady biegu (twarda bramka 3/3, one-shot). */
-function StartView({ lang, onStart }: { lang: Lang; onStart: () => void }) {
+/** Stepper poziomów biegu (Faza 5): zaliczony ✓, bieżący podświetlony, przyszłe wyciszone. */
+function LevelStepper({ current }: { current: Level }) {
+  const currentIdx = LEVEL_ORDER.indexOf(current);
+  return (
+    <span className="stepper" aria-hidden="true">
+      {LEVEL_ORDER.map((lvl, i) => (
+        <span
+          key={lvl}
+          className={
+            i < currentIdx ? "step step-done" : i === currentIdx ? "step step-current" : "step"
+          }
+        >
+          {i < currentIdx ? "✓ " : ""}
+          {lvl}
+        </span>
+      ))}
+    </span>
+  );
+}
+
+/** Ekran startu — opis kategorii + zasady biegu (twarda bramka 3/3, one-shot). */
+function StartView({
+  lang,
+  category,
+  onStart,
+}: {
+  lang: Lang;
+  category: Category;
+  onStart: () => void;
+}) {
   const s = t(lang);
   return (
     <div className="placeholder">
       <p className="placeholder-title">{s.runRulesTitle}</p>
+      <p className="placeholder-desc">{lang === "pl" ? category.descPl : category.descEn}</p>
       <p>{s.runRulesBody}</p>
       <button type="button" className="btn btn-primary" onClick={onStart}>
         {s.btnStart}
@@ -106,7 +136,9 @@ function ResultView({
   return (
     <div>
       <h3>{s.resultTitle}</h3>
-      <p className="result-rank">{run.rank ?? "intern"}</p>
+      <p className={`result-rank rank-${run.rank ?? "intern"}`}>
+        {run.rank ?? "intern"}
+      </p>
       <p className="result-sub">
         {run.sublevel ? sublevelText(run.sublevel, s) : s.sublevelNone}
       </p>
@@ -144,9 +176,11 @@ function ResultView({
 /**
  * Przebieg kategorii (Faza 3): start → zadania poziomu → bramy → wynik.
  * Trzyma tylko widoki; przejścia stanu są w `src/run.ts` (czyste funkcje).
+ * Faza 5: stepper poziomów, potwierdzenie restartu w trakcie biegu,
+ * kolorowane rangi, opis kategorii na ekranie startu.
  */
 export default function CategoryRun({
-  categoryId,
+  category,
   lang,
   run,
   onStart,
@@ -155,8 +189,13 @@ export default function CategoryRun({
   onGoOverall,
 }: Props) {
   const s = t(lang);
+  /**
+   * Potwierdzenie restartu (dwa kroki) — pilnuje id zadania, po którym
+   * kandydat kliknął „Restart”; zmiana zadania automatycznie chowa formularz.
+   */
+  const [confirmRestartFor, setConfirmRestartFor] = useState<string | null>(null);
 
-  if (!run) return <StartView lang={lang} onStart={onStart} />;
+  if (!run) return <StartView lang={lang} category={category} onStart={onStart} />;
   if (run.phase === "gate") {
     return <GateView run={run} lang={lang} onRunChange={onRunChange} />;
   }
@@ -167,17 +206,39 @@ export default function CategoryRun({
   }
   if (!run.task) return null;
 
+  const confirming = confirmRestartFor === run.task.id;
+
   return (
     <div>
       <div className="run-header">
-        <span className="chip chip-level">{run.level}</span>
+        <LevelStepper current={run.level} />
         <span className="run-progress-label">
           {s.taskWord} {run.taskIndex + 1} {s.taskOfSuffix}
         </span>
         <Pips results={run.levelResults} />
-        <button type="button" className="btn-ghost" onClick={onRestart}>
-          {s.btnRestartShort}
-        </button>
+        {confirming ? (
+          <span className="restart-confirm">
+            <span className="restart-hint">{s.restartConfirmHint}</span>
+            <button type="button" className="btn-confirm" onClick={onRestart}>
+              {s.btnRestartConfirm}
+            </button>
+            <button
+              type="button"
+              className="btn-ghost"
+              onClick={() => setConfirmRestartFor(null)}
+            >
+              {s.btnCancel}
+            </button>
+          </span>
+        ) : (
+          <button
+            type="button"
+            className="btn-ghost"
+            onClick={() => setConfirmRestartFor(run.task?.id ?? null)}
+          >
+            {s.btnRestartShort}
+          </button>
+        )}
       </div>
       <TaskCard
         key={run.task.id}
@@ -187,7 +248,7 @@ export default function CategoryRun({
         onResolved={(correct) => onRunChange(submitAnswer(run, correct))}
       />
       <p className="task-footer-note">
-        {s.taskSpacePrefix} {combinationCount(categoryId)} {s.taskSpaceSuffix} ·{" "}
+        {s.taskSpacePrefix} {combinationCount(category.id)} {s.taskSpaceSuffix} ·{" "}
         {s.issuedPrefix} {run.runner.issuedCount()} · {s.sessionPrefix} #{getSession().seed}
       </p>
     </div>

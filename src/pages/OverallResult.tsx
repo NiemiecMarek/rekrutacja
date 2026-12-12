@@ -47,7 +47,9 @@ export default function OverallResult({ lang, progress }: Props) {
             return (
               <tr key={c.id}>
                 <td>{lang === "pl" ? c.namePl : c.nameEn}</td>
-                <td>{r ? r.rank : s.rankNone}</td>
+                <td>
+                  {r ? <span className={`rank-text rank-${r.rank}`}>{r.rank}</span> : s.rankNone}
+                </td>
                 <td>{r ? sublevelText(r.sublevel, s) : "—"}</td>
                 <td>{r ? levelsCell(r) : "—"}</td>
               </tr>
@@ -56,7 +58,10 @@ export default function OverallResult({ lang, progress }: Props) {
         </tbody>
       </table>
       <p className="overall-note">
-        {s.overallRankLabel}: <strong>{overall ?? s.rankNone}</strong>
+        {s.overallRankLabel}:{" "}
+        <strong className={overall ? `rank-${overall}` : undefined}>
+          {overall ?? s.rankNone}
+        </strong>
       </p>
       {done.length === 0 && <p className="overall-note">{s.overallNoData}</p>}
     </section>
