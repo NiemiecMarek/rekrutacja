@@ -1,6 +1,6 @@
 # Rekrutacja — plan prac
 
-> Status: **w realizacji — Fazy 1–4 gotowe (12.12.2026).** Dokument roboczy,
+> Status: **MVP domknięte — Fazy 1–5 gotowe (12.12.2026).** Dokument roboczy,
 > dopracowany po decyzjach z 12.12.2026.
 > Opis i założenia: [`README.md`](./README.md)
 
@@ -39,6 +39,26 @@
   (kategorie bez wyniku nie uczestniczą).
 - **Restart** = nowy bieg kategorii; stary wynik znika z wyniku ogólnego,
   dopóki nowy bieg się nie skończy.
+
+### Decyzje z 12.12.2026 (czwarty blok — Faza 5: dopracowanie)
+
+- **Testy w repo:** `npm test` (`tests/logic.test.ts` + runner `tests/run.mjs`,
+  bez nowych zależności — kompilacja TS→CJS przez tsc z repo i `node:assert`).
+  Pokrycie: maszynka stanów biegu (wszystkie ścieżki bramek + pełne biegi
+  wszystkich 3 kategorii), generator (determinizm, antypowtórki, pojemność,
+  spójność 270 instance), sprawdzanie odpowiedzi (single/multi/text).
+- **Restart w trakcie biegu** wymaga potwierdzenia (dwa kroki: „Restart" →
+  „Potwierdź restart"/„Anuluj") — chroni przed przypadkową utratą postępu.
+  Restart z ekranu wyniku (bieg zakończony) jest jednoklikowy.
+- **Dark mode** wg preferencji systemowej (`prefers-color-scheme`), bez
+  przełącznika w UI; kolory przez zmienne CSS (semantyczne stany + rangi).
+- **Rangi kolorowane** konsekwentnie (wynik kategorii + tabela ogólna):
+  intern (szary) → junior (niebieski) → mid (zielony) → senior (złoty).
+- **Opisy kategorii** (PL/EN, pola `descPl`/`descEn` w rejestrze) na ekranie
+  startu — kandydat widzi, co sprawdza kategoria, zanim ruszy.
+- **Stepper poziomów** biegu (junior → mid → senior: ✓ zaliczony, bieżący
+  podświetlony) zamiast pojedynczej plakietki poziomu.
+- **Stopka i placeholdery w i18n** — zero zaszytych tekstów PL w komponentach.
 
 ## 1. Proponowana architektura
 
@@ -97,8 +117,21 @@ threads); smoke test w przeglądarce: pełny bieg Kontenery junior→senior
 (w tym multi-select w jednym ticku), bieg Promptowanie AI junior 3/3 + bramka,
 przełącznik PL/EN w trakcie biegu, wynik ogólny z realnymi danymi.
 
-**Faza 5 — Wynik ogólny + dopracowanie**
+**Faza 5 — Wynik ogólny + dopracowanie** ✅ (12.12.2026)
 Agregacja międzykategoryjna, dopracowanie UI, testy.
+Wykonane: **Testy w repo** — `npm test` (29 testów: maszynka stanów z wszystkimi
+ścieżkami bramek + pełne biegi wszystkich 3 kategorii do seniora, determinizm
+i antypowtórki generatora, spójność 270 instance, sprawdzanie single/multi/text;
+runner bez nowych zależności). **Dopracowanie UI** — stepper poziomów biegu,
+potwierdzenie restartu w trakcie biegu (dwa kroki), kolorowane rangi (wynik
+kategorii + ogólne), dark mode wg preferencji systemowej, opisy kategorii na
+ekranie startu (PL/EN), i18n stopki, focus-visible (a11y), poprawki mobile.
+**Naprawa treści** — wyciek obcego słowa („tamamen") w opcji zadania
+threads.trace.print.junior → „całkowicie". Weryfikacja: build + lint + 29/29
+testów czysto; smoke test w przeglądarce: pełny bieg Wielowątkowość
+junior→senior przez UI (w tym multi-select w jednym ticku), ekrany bramek
+zdobytej i utraconej, restart z potwierdzeniem, PL/EN w trakcie biegu,
+wynik ogólny z realnymi danymi, dark mode (emulacja CDP).
 
 *(Później, opcjonalnie: sędzia LLM dla AI prompting — wymaga minimalnego backendu; poza MVP.)*
 
@@ -160,5 +193,12 @@ Wszystkie trzy oceniają się kliencko (wybór opcji / dopasowanie do wzorca) �
    z trzeciego bloku decyzji §0).
 5. ~~Faza 4 — pozostałe kategorie~~ — ✅ gotowa 12.12.2026 (§2: Kontenery 15
    wariantów / 27 instance, Promptowanie AI 9 wariantów / 13 instance wg §4).
-6. **Faza 5 — dopracowanie:** pełne biegi wszystkich kategorii end-to-end w jednym
-   przebiegu, dopracowanie UI, testy; opcjonalnie powiększanie puli zadań.
+6. ~~Faza 5 — dopracowanie~~ — ✅ gotowa 12.12.2026 (§2: testy `npm test`,
+   dopracowanie UI, pełne biegi end-to-end zweryfikowane w node i w przeglądarce).
+
+**MVP jest domknięte.** Kolejne kroki (opcjonalne, do decyzji Marka):
+
+- powiększanie puli zadań (obecnie 71 instance; cel: ≫ liczba kandydatów),
+- deploy na hosting statyczny (gotowy build `dist/`),
+- nowe kategorie (rejestr: jeden wpis + tablica wariantów),
+- sędzia LLM dla Promptowanie AI (poza MVP, wymaga minimalnego backendu).

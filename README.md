@@ -2,8 +2,9 @@
 
 *Strona do weryfikacji podstawowych umiejętności programisty przez zadania praktyczne — w formie przejścia poziomów, nie oceniania kodu.*
 
-> Status dokumentu: **założenia projektowe (opis).** Etap: tylko plan, brak implementacji.
-> Plan prac, architektura i otwarte pytania: [`PLAN.md`](./PLAN.md)
+> Status dokumentu: **założenia projektowe (opis).** Etap: **MVP zaimplementowane
+> (Fazy 1–5, 12.12.2026)** — pełna aplikacja SPA działa end-to-end.
+> Plan prac, decyzje i historia faz: [`PLAN.md`](./PLAN.md)
 
 ---
 
@@ -133,9 +134,14 @@ Zadania **dwujęzyczne: PL + EN**.
 - Zaawansowana ocena LLM (dopiero później, ewentualnie z backendem).
 - Więcej niż trzy kategorie.
 
-## 12. Otwarte pytania / do decyzji
+## 12. Pytania otwarte — wszystkie zamknięte (12.12.2026)
 
-1. **Dokładne mapowanie podpoziomów** — ile z 3 zadań → wczesny / normalny / zaawansowany.
-2. **Mechanika „zaliczenia"** — co znaczy, że kandydat zalicza zadanie na danym poziomie (ocena celowo odłożona).
-3. **Agregacja wyniku ogólnego** — jak łączyć rangi z różnych kategorii w jeden wynik.
-4. **Scenariusze kategorii AI** — konkretne sytuacje i pytania podchwytliwe.
+Decyzje zapisane w `PLAN.md` §0; podsumowanie:
+
+1. **Mapowanie podpoziomów** — liniowo: 1/3 = wczesny, 2/3 = normalny, 3/3 = zaawansowany.
+2. **Mechanika „zaliczenia"** — weryfikacja kliencka (single/multi-select lub krótki
+   tekst normalizowany), twarda bramka 3/3, one-shot; ocena natychmiast w przeglądarce.
+3. **Agregacja wyniku ogólnego** — per kategoria (ranga + podpoziom) + najniższa
+   wspólna ranga („najsłabsze ogniwo"); bez uśredniania.
+4. **Scenariusze AI** — 3 scenariusze (rozjazd, próg korekt, meta-nawyk skilla)
+   × 3 poziomy = 9 wariantów, ocena kliencka.
