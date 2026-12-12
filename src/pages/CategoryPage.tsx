@@ -15,9 +15,9 @@ interface Props {
 }
 
 /**
- * Podstrona kategorii. Faza 3: kategorie z generatorem (na razie
- * „wielowątkowość”) prowadzą przebieg poziomów; pozostałe zostają
- * placeholderem do Fazy 4 (Kontenery, Promptowanie AI).
+ * Podstrona kategorii. Kategorie z generatorem (Faza 4: „wielowątkowość",
+ * „kontenery”) prowadzą przebieg poziomów; pozostałe (na razie
+ * „promptowanie AI") zostają placeholderem.
  */
 export default function CategoryPage({
   category,

@@ -10,8 +10,10 @@
  */
 
 import type { AnswerSpec, Level, TaskInstance } from "../types";
+import { CONTAINERS_VARIANTS } from "./containers";
 import { mulberry32, freshSeed, type Rng } from "./rng";
-import { THREADS_VARIANTS, type ThreadsVariant } from "./threads";
+import { THREADS_VARIANTS } from "./threads";
+import type { TaskVariant } from "./variant";
 
 export interface TaskSession {
   seed: number;
@@ -36,11 +38,12 @@ function mixSeed(seed: number, categoryId: string): number {
   return h >>> 0;
 }
 
-const REGISTRY: Record<string, ThreadsVariant[]> = {
+const REGISTRY: Record<string, TaskVariant[]> = {
   threads: THREADS_VARIANTS,
+  containers: CONTAINERS_VARIANTS,
 };
 
-/** Czy kategoria ma generator (na razie tylko „wielowątkowość”). */
+/** Czy kategoria ma generator (Faza 4: „wielowątkowość” + „kontenery"). */
 export function hasGenerator(categoryId: string): boolean {
   return categoryId in REGISTRY;
 }

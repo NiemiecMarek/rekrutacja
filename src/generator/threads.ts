@@ -10,24 +10,9 @@
  * poprawne, a generator losuje tylko wybór wariantu i parametry liczbowe.
  */
 
-import type { AnswerOption, Level, TaskInstance } from "../types";
-import type { Rng } from "./rng";
+import { opt, type TaskVariant } from "./variant";
 
-export interface ThreadsVariant {
-  id: string;
-  archetype: string;
-  domain: string;
-  level: Level;
-  constraint: string;
-  /** Ile rozłącznych zestawów parametrów generuje ten wariant. */
-  paramSpace: number;
-  build: (rng: Rng) => Omit<TaskInstance, "id" | "variantId">;
-}
-
-const opt = (id: string, pl: string, en: string): AnswerOption => ({
-  id,
-  text: { pl, en },
-});
+export type ThreadsVariant = TaskVariant;
 
 // ---------------------------------------------------------------------------
 // Archetype: race-outcome
