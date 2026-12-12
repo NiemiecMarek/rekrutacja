@@ -14,6 +14,14 @@
 - **Język zadań:** PL + EN.
 - **Ocena (mechanika „zaliczenia") celowo odłożona** — nie skupiamy się na niej teraz.
 
+### Decyzje z 12.12.2026 (drugi blok — domknięcie §5)
+
+- **Mapowanie podpoziomów:** liniowo — 1/3 = wczesny, 2/3 = normalny, 3/3 = zaawansowany.
+- **Mechanika zaliczenia:** weryfikacja kliencka — sprawdzalne odpowiedzi
+  (single/multi-select lub krótki tekst normalizowany), ocena natychmiast w przeglądarce.
+- **Wynik ogólny:** per kategoria (ranga + podpoziom) + jeden wynik syntetyczny =
+  **najniższa wspólna ranga** („najsłabsze ogniwo"); bez uśredniania.
+
 ## 1. Proponowana architektura
 
 - **Frontend (rdzeń):** SPA w przeglądarce — generacja zadań, logika przejść poziomów, liczenie i wyświetlanie wyniku.
@@ -31,11 +39,14 @@
 **Faza 0 — Dopracowanie decyzji**
 Zamknąć otwarte pytania (§5): mapowanie podpoziomów, agregacja wyniku ogólnego, scenariusze AI.
 
-**Faza 1 — Szkielet SPA**
-Struktura strony, zakładki, nawigacja, puste podstrony kategorii + strona wyniku ogólnego. Bez zadań.
+**Faza 1 — Szkielet SPA** ✅ (12.12.2026)
+Struktura strony, zakładki, nawigacja, puste podstrony kategorii + strona wyniku ogólnego.
+Wykonane: Vite + React + TypeScript, zakładki (3 kategorie + wynik ogólny), przełącznik PL/EN,
+typy modelu danych (`src/types.ts`), rejestr kategorii (`src/categories.ts` — dodanie kategorii
+= jeden wpis), build + lint czysto, smoke test w przeglądarce.
 
 **Faza 2 — Generator zadań (pierwsza kategoria)**
-Schemat zadania + generator kombinatoryczny (PL/EN). Jedna kategoria end-to-end — rekomendacja: **wielowątkowość** (najczystsza do modelowania). Kilka szablonów + pulę.
+Schemat zadania + generator kombinatoryczny (PL/EN). Jedna kategoria end-to-end — rekomendacja: **wielowątkowość** (najczystsza do modelowania). Kilka szablonów + pula kombinacji.
 
 **Faza 3 — Logika przejść poziomów**
 Bramki junior → mid → senior, podpoziomy z 3 zadań, liczenie rangi kategorii i wyświetlanie wyniku.
@@ -84,27 +95,17 @@ Scenariusze oparte na **decyzjach kandydata przy pracy z AI**:
 Wszystkie trzy oceniają się kliencko (wybór opcji / dopasowanie do wzorca) — zgodne z zasadą
 „zero backendu w MVP".
 
-## 5. Otwarte pytania (do decyzji)
+## 5. Pytania otwarte — status
 
-> Stan: propozycje poniżej (12.12.2026) — czekają na decyzję Marka.
-
-1. **Mapowanie podpoziomów** — ile z 3 zadań poziomu → wczesny / normalny / zaawansowany?
-   - **Propozycja:** liniowo — 1/3 = wczesny, 2/3 = normalny, 3/3 = zaawansowany.
-     Zaliczenie 0/3 = kandydat nie wchodzi na ten poziom (zostaje na poprzednim).
-2. **Mechanika „zaliczenia"** — co znaczy zaliczyć zadanie na danym poziomie?
-   - **Propozycja:** weryfikacja kliencka — każde zadanie ma konkretną, sprawdzalną
-     odpowiedź (single/multi-select albo krótki tekst normalizowany: case/spacje/drop-znaki).
-     Ocena natychmiast w przeglądarce, bez człowieka i bez serwera. Zaliczenie = poprawna
-     odpowiedź (brak częściowego punktu w MVP).
-3. **Agregacja wyniku ogólnego** — jak łączyć rangi z kategorii?
-   - **Propozycja:** wynik per kategoria jest główny (ranga + podpoziom); jeden wynik
-     syntetyczny = **najniższa wspólna ranga** po wszystkich kategoriach („najsłabsze
-     ogniwo"). Bez uśredniania — uniemożliwia to nadrobienie słabej kategorii jedną mocną.
-4. **Scenariusze AI** — draft 3 scenariuszy w §4 (rozjazd / próg / meta-nawyk skilla);
-   dopracowanie sformułowań w Fazie 4.
+1. **Mapowanie podpoziomów** — ✅ ZDECYDOWANE (12.12.2026): liniowo 1/2/3 → wczesny/normalny/zaawansowany (§0).
+2. **Mechanika „zaliczenia"** — ✅ ZDECYDOWANE (12.12.2026): weryfikacja kliencka, sprawdzalne odpowiedzi (§0).
+3. **Agregacja wyniku ogólnego** — ✅ ZDECYDOWANE (12.12.2026): per kategoria + najniższa wspólna ranga (§0).
+4. **Scenariusze AI** — draft 3 scenariuszy w §4; dopracowanie sformułowań w Fazie 4 (otwarte).
 
 ## 6. Następny krok
 
-1. Decyzja Marka nad pytaniami 1–3 z §5 (propozycje gotowe).
-2. Po decyzjach → plan zamknięty → implementacja startuje od **Fazy 1** (szkielet SPA:
-   zakładki, nawigacja, puste podstrony kategorii + strona wyniku ogólnego).
+1. ~~Decyzja Marka nad pytaniami 1–3 z §5~~ — ✅ zamknięte 12.12.2026.
+2. ~~Faza 1 — szkielet SPA~~ — ✅ gotowe 12.12.2026.
+3. **Faza 2 — generator zadań (wielowątkowość):** schemat `TaskTemplate` + pula
+   archetyp × domena × ograniczenie × poziom, seedowanie na sesję, treść PL/EN,
+   sprawdzalne odpowiedzi (decyzja §0: single/multi-select lub krótki tekst).
