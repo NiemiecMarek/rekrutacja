@@ -67,13 +67,44 @@ Scenariusze oparte na **decyzjach kandydata przy pracy z AI**:
 - **Meta-nawyk skilla:** pytanie podchwytliwe *„zrobiłbyś coś jeszcze po zakończonym zadaniu?"* → jeśli tak, to co → czy tworzy wielokrotnego użytku skill/szablon.
 - Kategoria rozbudowywana przyrostowo; scenariusze dopracować w Fazie 4.
 
+### Draft scenariuszy (12.12.2026)
+
+1. **Rozjazd (decyzja):** AI generuje działający kod, który łamie ograniczenia zadania
+   (np. pula wątków z busy-waitem i globalnym stanem, mimo zakazu w treści). Kandydat wybiera:
+   reprompt inkrementalny / odtworzenie kontekstu od nowa / poprawka ręczna / akceptacja.
+   Oceniana trafność wyboru względem skali rozjazdu: mała różnica → korekty inkrementalne;
+   zła sama architektura → świeży kontekst.
+2. **Próg (klasyfikacja):** dwa wygenerowane diffy — mały (nazewnictwo, jedna funkcja)
+   i duży (zła architektura). Kandydat klasyfikuje każdy: „korekty inkrementalne"
+   czy „świeży start". Ocena = zgodność klasyfikacji z rozmiarem różnicy.
+3. **Meta-nawyk skilla (pytanie podchwytliwe):** po zakończeniu zadania:
+   *„Zrobiłbyś coś jeszcze przed zamknięciem?"* → nic / testy / dokumentacja /
+   wyciągnięcie wielokrotnego użytku szablonu-skilla. Najlepsza odpowiedź: szablon + dokumentacja.
+
+Wszystkie trzy oceniają się kliencko (wybór opcji / dopasowanie do wzorca) — zgodne z zasadą
+„zero backendu w MVP".
+
 ## 5. Otwarte pytania (do decyzji)
 
+> Stan: propozycje poniżej (12.12.2026) — czekają na decyzję Marka.
+
 1. **Mapowanie podpoziomów** — ile z 3 zadań poziomu → wczesny / normalny / zaawansowany?
-2. **Mechanika „zaliczenia"** — co znaczy zaliczyć zadanie na danym poziomie (ocena odłożona, ale required do Fazy 3).
-3. **Agregacja wyniku ogólnego** — jak łączyć rangi z kategorii (najniższa wspólna? średnia? osobno per kategoria?).
-4. **Scenariusze AI** — konkretne sytuacje i sformułowania pytań podchwytliwych.
+   - **Propozycja:** liniowo — 1/3 = wczesny, 2/3 = normalny, 3/3 = zaawansowany.
+     Zaliczenie 0/3 = kandydat nie wchodzi na ten poziom (zostaje na poprzednim).
+2. **Mechanika „zaliczenia"** — co znaczy zaliczyć zadanie na danym poziomie?
+   - **Propozycja:** weryfikacja kliencka — każde zadanie ma konkretną, sprawdzalną
+     odpowiedź (single/multi-select albo krótki tekst normalizowany: case/spacje/drop-znaki).
+     Ocena natychmiast w przeglądarce, bez człowieka i bez serwera. Zaliczenie = poprawna
+     odpowiedź (brak częściowego punktu w MVP).
+3. **Agregacja wyniku ogólnego** — jak łączyć rangi z kategorii?
+   - **Propozycja:** wynik per kategoria jest główny (ranga + podpoziom); jeden wynik
+     syntetyczny = **najniższa wspólna ranga** po wszystkich kategoriach („najsłabsze
+     ogniwo"). Bez uśredniania — uniemożliwia to nadrobienie słabej kategorii jedną mocną.
+4. **Scenariusze AI** — draft 3 scenariuszy w §4 (rozjazd / próg / meta-nawyk skilla);
+   dopracowanie sformułowań w Fazie 4.
 
 ## 6. Następny krok
 
-Zamknąć pytania z §5 → dopracować plan → dopiero potem (osobno) zacząć implementację od Fazy 1.
+1. Decyzja Marka nad pytaniami 1–3 z §5 (propozycje gotowe).
+2. Po decyzjach → plan zamknięty → implementacja startuje od **Fazy 1** (szkielet SPA:
+   zakładki, nawigacja, puste podstrony kategorii + strona wyniku ogólnego).
