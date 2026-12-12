@@ -338,3 +338,88 @@ body {
   color: var(--muted);
   font-size: 0.75rem;
 }
+
+/* --- Faza 3: przebieg poziomów --- */
+
+.run-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+
+.run-progress-label {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.pips {
+  display: inline-flex;
+  gap: 5px;
+}
+
+.pip {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--border);
+}
+
+.pip-ok {
+  background: #2e9e5b;
+}
+
+.pip-bad {
+  background: #d64545;
+}
+
+.btn-ghost {
+  border: none;
+  background: none;
+  padding: 0;
+  margin-left: auto;
+  color: var(--muted);
+  font-size: 0.8rem;
+  cursor: pointer;
+  text-decoration: underline;
+}
+
+.btn-ghost:hover {
+  color: var(--accent);
+}
+
+.result-rank {
+  font-size: 1.8rem;
+  font-weight: 700;
+  margin: 10px 0 2px;
+}
+
+.result-sub {
+  color: var(--muted);
+  margin: 0 0 14px;
+}
+
+.breakdown {
+  margin: 12px 0;
+}
+
+.breakdown-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 0;
+  border-bottom: 1px solid var(--border);
+  font-size: 0.95rem;
+}
+
+.result-actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 14px;
+}
+
+.result-actions .btn-primary {
+  margin-top: 0;
+}

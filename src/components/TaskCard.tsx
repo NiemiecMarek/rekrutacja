@@ -1,58 +1,34 @@
 import { useState } from "react";
-import {
-  checkAnswer,
-  combinationCount,
-  createRunner,
-  getSession,
-  type AnswerSelection,
-} from "../generator";
+import { checkAnswer, type AnswerSelection } from "../generator";
 import { t } from "../i18n";
-import type { Lang, Level, TaskInstance } from "../types";
+import type { Lang, TaskInstance } from "../types";
 
 interface Props {
-  categoryId: string;
+  task: TaskInstance;
   lang: Lang;
-}
-
-const LEVELS: Level[] = ["junior", "mid", "senior"];
-
-interface RunnerState {
-  runner: ReturnType<typeof createRunner>;
-  task: TaskInstance | null;
+  /** Prawda dla trzeciego zadania poziomu — przycisk prowadzi do bramy poziomu. */
+  isLastTask: boolean;
+  /** Wołane po feedbacku, gdy kandydat potwierdza przejście dalej (z wynikiem zadania). */
+  onResolved: (correct: boolean) => void;
 }
 
 /**
- * Karta zadania (Faza 2): generuje zadania z puli kategorii, obsługuje
- * odpowiedź (single/multi/text) i natychmiastową weryfikację kliencką
- * (decyzja 12.12.2026). Pełna logika przejść poziomów i rang to Faza 3.
+ * Karta zadania (Faza 3 — komponent kontrolowany). Przebieg (poziom, numer
+ * zadania, bramy) należy do CategoryRun; karta obsługuje odpowiedź,
+ * natychmiastową weryfikację kliencką (decyzja 12.12.2026) i oddaje wynik do góry.
  */
-export default function TaskCard({ categoryId, lang }: Props) {
+export default function TaskCard({ task, lang, isLastTask, onResolved }: Props) {
   const s = t(lang);
-  const [state, setState] = useState<RunnerState>(() => {
-    const runner = createRunner(getSession(), categoryId);
-    return { runner, task: runner.next("junior") };
-  });
-  const [level, setLevel] = useState<Level>("junior");
   const [selection, setSelection] = useState<AnswerSelection>(null);
   const [checked, setChecked] = useState(false);
 
-  const task = state.task;
-  const answer = task?.answer ?? null;
-  const result = task && checked ? checkAnswer(task.answer, selection) : null;
+  const answer = task.answer;
+  const result = checked ? checkAnswer(answer, selection) : null;
 
   const canCheck =
-    answer !== null &&
-    ((answer.kind === "single" && typeof selection === "string") ||
-      (answer.kind === "multi" && Array.isArray(selection) && selection.length > 0) ||
-      (answer.kind === "text" && typeof selection === "string" && selection.trim() !== ""));
-
-  const draw = (lvl: Level) => {
-    const next = state.runner.next(lvl);
-    setState({ runner: state.runner, task: next });
-    setLevel(lvl);
-    setSelection(null);
-    setChecked(false);
-  };
+    (answer.kind === "single" && typeof selection === "string") ||
+    (answer.kind === "multi" && Array.isArray(selection) && selection.length > 0) ||
+    (answer.kind === "text" && typeof selection === "string" && selection.trim() !== "");
 
   const onSingle = (id: string) => {
     if (!checked) setSelection(id);
@@ -68,121 +44,99 @@ export default function TaskCard({ categoryId, lang }: Props) {
     });
   };
 
-  const space = combinationCount(categoryId);
-
   return (
     <div className="task-card">
-      <div className="task-toolbar">
-        <div className="level-switch" role="group" aria-label={s.taskLevelLabel}>
-          {LEVELS.map((l) => (
-            <button
-              key={l}
-              type="button"
-              className={l === level ? "level-btn active" : "level-btn"}
-              onClick={() => draw(l)}
-            >
-              {l}
-            </button>
-          ))}
-        </div>
-        <button type="button" className="btn" onClick={() => draw(level)}>
-          {s.btnNext}
-        </button>
+      <div className="task-meta">
+        <span className="chip chip-level">{task.level}</span>
+        <span className="chip">{task.archetype}</span>
+        <span className="chip">{task.constraint}</span>
+        <span className="task-variant-id">{task.variantId}</span>
       </div>
 
-      {task && answer ? (
-        <>
-          <div className="task-meta">
-            <span className="chip chip-level">{task.level}</span>
-            <span className="chip">{task.archetype}</span>
-            <span className="chip">{task.constraint}</span>
-            <span className="task-variant-id">{task.variantId}</span>
-          </div>
+      <p className="task-question">{task.question[lang]}</p>
+      {task.code && (
+        <pre className="code-block">
+          <code>{task.code}</code>
+        </pre>
+      )}
+      {answer.kind === "multi" && <p className="task-hint">{s.multiHint}</p>}
 
-          <p className="task-question">{task.question[lang]}</p>
-          {task.code && (
-            <pre className="code-block">
-              <code>{task.code}</code>
-            </pre>
-          )}
-          {answer.kind === "multi" && <p className="task-hint">{s.multiHint}</p>}
-
-          {answer.kind === "text" ? (
-            <input
-              className="text-answer"
-              type="text"
-              value={typeof selection === "string" ? selection : ""}
-              placeholder={s.textPlaceholder}
-              disabled={checked}
-              onChange={(e) => setSelection(e.target.value)}
-            />
-          ) : (
-            <div className="options">
-              {answer.options.map((o) => {
-                const selected =
-                  answer.kind === "single"
-                    ? selection === o.id
-                    : Array.isArray(selection) && selection.includes(o.id);
-                const isCorrect =
-                  answer.kind === "single"
-                    ? o.id === answer.correctId
-                    : answer.correctIds.includes(o.id);
-                let cls = "option";
-                if (checked && isCorrect) cls += " option-correct";
-                else if (checked && selected && !isCorrect) cls += " option-wrong";
-                else if (selected) cls += " option-selected";
-                return (
-                  <button
-                    key={o.id}
-                    type="button"
-                    className={cls}
-                    disabled={checked}
-                    onClick={() =>
-                      answer.kind === "single" ? onSingle(o.id) : onMultiToggle(o.id)
-                    }
-                  >
-                    <span className="option-mark">
-                      {answer.kind === "multi"
-                        ? selected
-                          ? "☑"
-                          : "☐"
-                        : selected
-                          ? "◉"
-                          : "○"}
-                    </span>
-                    <span>{o.text[lang]}</span>
-                  </button>
-                );
-              })}
-            </div>
-          )}
-
-          {!checked ? (
-            <button
-              type="button"
-              className="btn btn-primary"
-              disabled={!canCheck}
-              onClick={() => setChecked(true)}
-            >
-              {s.btnCheck}
-            </button>
-          ) : (
-            <div className={result ? "feedback feedback-ok" : "feedback feedback-bad"}>
-              <strong>{result ? s.resultCorrect : s.resultIncorrect}</strong>
-              <p className="feedback-explanation">
-                <em>{s.explanationLabel}:</em> {task.explanation[lang]}
-              </p>
-            </div>
-          )}
-        </>
+      {answer.kind === "text" ? (
+        <input
+          className="text-answer"
+          type="text"
+          value={typeof selection === "string" ? selection : ""}
+          placeholder={s.textPlaceholder}
+          disabled={checked}
+          onChange={(e) => setSelection(e.target.value)}
+        />
       ) : (
-        <p>{s.noTaskForLevel}</p>
+        <div className="options">
+          {answer.options.map((o) => {
+            const selected =
+              answer.kind === "single"
+                ? selection === o.id
+                : Array.isArray(selection) && selection.includes(o.id);
+            const isCorrect =
+              answer.kind === "single"
+                ? o.id === answer.correctId
+                : answer.correctIds.includes(o.id);
+            let cls = "option";
+            if (checked && isCorrect) cls += " option-correct";
+            else if (checked && selected && !isCorrect) cls += " option-wrong";
+            else if (selected) cls += " option-selected";
+            return (
+              <button
+                key={o.id}
+                type="button"
+                className={cls}
+                disabled={checked}
+                onClick={() =>
+                  answer.kind === "single" ? onSingle(o.id) : onMultiToggle(o.id)
+                }
+              >
+                <span className="option-mark">
+                  {answer.kind === "multi"
+                    ? selected
+                      ? "☑"
+                      : "☐"
+                    : selected
+                      ? "◉"
+                      : "○"}
+                </span>
+                <span>{o.text[lang]}</span>
+              </button>
+            );
+          })}
+        </div>
       )}
 
-      <p className="task-footer-note">
-        {s.taskSpacePrefix} {space} {s.taskSpaceSuffix} · {s.issuedPrefix}{" "}
-        {state.runner.issuedCount()} · {s.sessionPrefix} #{getSession().seed}
-      </p>
+      {!checked ? (
+        <button
+          type="button"
+          className="btn btn-primary"
+          disabled={!canCheck}
+          onClick={() => setChecked(true)}
+        >
+          {s.btnCheck}
+        </button>
+      ) : (
+        <>
+          <div className={result ? "feedback feedback-ok" : "feedback feedback-bad"}>
+            <strong>{result ? s.resultCorrect : s.resultIncorrect}</strong>
+            <p className="feedback-explanation">
+              <em>{s.explanationLabel}:</em> {task.explanation[lang]}
+            </p>
+          </div>
+          <button
+            type="button"
+            className="btn btn-primary"
+            onClick={() => onResolved(result === true)}
+          >
+            {isLastTask ? s.btnGateResult : s.btnNext}
+          </button>
+        </>
+      )}
     </div>
   );
 }

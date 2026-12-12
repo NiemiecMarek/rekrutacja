@@ -1,8 +1,8 @@
-import type { Lang } from "./types";
+import type { Lang, Sublevel } from "./types";
 
 /**
- * Minimalne i18n (PL + EN). Zadania będą dwujęzyczne (README §10);
- * szkielet UI też od razu przechodzi na PL/EN, żeby nie robić tego dwa razy.
+ * Minimalne i18n (PL + EN). Zadania są dwujęzyczne (README §5);
+ * cały UI przechodzi na PL/EN, żeby nie robić tego dwa razy.
  */
 export const STRINGS = {
   pl: {
@@ -22,7 +22,33 @@ export const STRINGS = {
     colCategory: "Kategoria",
     colRank: "Ranga",
     colSublevel: "Podpoziom",
-    taskLevelLabel: "Poziom",
+    colLevels: "Poziomy",
+    overallRankLabel: "Ranga ogólna",
+    // --- Faza 3: przebieg poziomów ---
+    runRulesTitle: "Jak działa ta kategoria",
+    runRulesBody:
+      "3 zadania na poziom. Żeby zaliczyć poziom i odblokować następny, musisz rozwiązać wszystkie 3 poprawnie. One-shot: błędna odpowiedź kończy zadanie i przechodzisz dalej. Nie zaliczysz poziomu — bieg kończy się i dostajesz wynik.",
+    btnStart: "Start",
+    btnRestart: "Zagraj jeszcze raz",
+    btnRestartShort: "Restart",
+    btnSeeResult: "Zobacz wynik",
+    btnGateResult: "Zobacz wynik poziomu",
+    btnContinuePrefix: "Przejdź do",
+    taskWord: "Zadanie",
+    taskOfSuffix: "z 3",
+    correctWord: "poprawnie",
+    levelPassedTitle: "Poziom zaliczony",
+    levelFailedTitle: "Poziom nie zaliczony",
+    gatePassedHint: "Wszystkie trzy zadania poprawnie.",
+    gatePassedLast: "Wszystkie trzy zadania poprawnie — to był ostatni poziom.",
+    gateFailedHint: "Przy bramce 3/3 bieg kończy się na tym poziomie.",
+    resultTitle: "Wynik kategorii",
+    sublevelEarly: "wczesny",
+    sublevelNormal: "normalny",
+    sublevelAdvanced: "zaawansowany",
+    sublevelNone: "brak podpoziomu",
+    sentToOverall: "Wynik trafił do zakładki „Wynik ogólny”.",
+    btnGoOverall: "Zobacz wynik ogólny",
     btnNext: "Następne zadanie",
     btnCheck: "Sprawdź",
     resultCorrect: "Poprawnie!",
@@ -52,7 +78,33 @@ export const STRINGS = {
     colCategory: "Category",
     colRank: "Rank",
     colSublevel: "Sublevel",
-    taskLevelLabel: "Level",
+    colLevels: "Levels",
+    overallRankLabel: "Overall rank",
+    // --- Phase 3: level runs ---
+    runRulesTitle: "How this category works",
+    runRulesBody:
+      "3 tasks per level. To pass the level and unlock the next one, you must get all 3 correct. One shot: a wrong answer ends the task and you move on. If you don't pass a level, the run ends and you get a result.",
+    btnStart: "Start",
+    btnRestart: "Play again",
+    btnRestartShort: "Restart",
+    btnSeeResult: "See result",
+    btnGateResult: "See level result",
+    btnContinuePrefix: "Continue to",
+    taskWord: "Task",
+    taskOfSuffix: "of 3",
+    correctWord: "correct",
+    levelPassedTitle: "Level passed",
+    levelFailedTitle: "Level not passed",
+    gatePassedHint: "All three tasks correct.",
+    gatePassedLast: "All three tasks correct — that was the last level.",
+    gateFailedHint: "With the 3/3 gate the run ends at this level.",
+    resultTitle: "Category result",
+    sublevelEarly: "early",
+    sublevelNormal: "normal",
+    sublevelAdvanced: "advanced",
+    sublevelNone: "no sublevel",
+    sentToOverall: "The result was saved to the “Overall result” tab.",
+    btnGoOverall: "See overall result",
     btnNext: "Next task",
     btnCheck: "Check",
     resultCorrect: "Correct!",
@@ -72,4 +124,12 @@ export type Strings = { [K in keyof (typeof STRINGS)["pl"]]: string };
 
 export function t(lang: Lang): Strings {
   return STRINGS[lang];
+}
+
+/** Etykieta podpoziomu w wybranym języku (null → myślnik). */
+export function sublevelText(sl: Sublevel | null, s: Strings): string {
+  if (sl === "early") return s.sublevelEarly;
+  if (sl === "normal") return s.sublevelNormal;
+  if (sl === "advanced") return s.sublevelAdvanced;
+  return "—";
 }

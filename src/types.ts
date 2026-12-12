@@ -24,21 +24,21 @@ export interface CategoryResult {
   rank: Rank;
   sublevel: Sublevel | null;
   passed: Record<Level, number>;
+  /** Poziom, na którym bieg się zakończył (do rozbicia w widoku wyniku). */
+  reached: Level;
 }
 
 /**
  * Wynik ogólny: per kategoria + jeden wynik syntetyczny.
- * Decyzja 12.12.2026: overallRank = najniższa wspólna ranga („najsłabsze ogniwo").
+ * Decyzja 12.12.2026: overallRank = najniższa wspólna ranga („najsłabsze ogniwo”).
  */
 export interface OverallResult {
   perCategory: CategoryResult[];
   overallRank: Rank | null;
 }
 
-/** Stan kandydata w sesji (ulotny, tylko w przeglądarce). */
-export interface Progress {
-  results: CategoryResult[];
-}
+/** Stan kandydata w sesji (ulotny, tylko w przeglądarce): kategoria → wynik. */
+export type Progress = Record<string, CategoryResult>;
 
 // ---------------------------------------------------------------------------
 // Schemat zadania (Faza 2 — generator)
