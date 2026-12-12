@@ -60,6 +60,30 @@
   podświetlony) zamiast pojedynczej plakietki poziomu.
 - **Stopka i placeholdery w i18n** — zero zaszytych tekstów PL w komponentach.
 
+### Decyzje z 12.12.2026 (piąty blok — korekta kategorii „Kontenery”)
+
+- **Kategoria znaczy struktury danych, NIE Dockera** (korekta Marka 12.12):
+  „kontenery” = vector, list, deque, map, unordered_map, set, unordered_set,
+  multiset, priority_queue. Zadania Dockerowe z Fazy 4 usunięte (historia w git).
+- **Wzorzec zadania (przykład Marka):** scenariusz z obiektem klasy (np. `Connection`
+  z `getStatus()`/`getLastActivity()`) i operacjami z jawną częstotliwością
+  (dodawanie / usuwanie / wyszukiwanie / sweep) — kandydat wskazuje rodzaj
+  kontenera i uzasadnia wybór kosztem operacji: jak szybko dodać, jak szybko
+  usunąć, czy wyszukiwanie jest w ogóle potrzebne i jak często wypada w stosunku
+  do pozostałych operacji.
+- **Generowanie proceduralne:** 5 archetypów × 3 poziomy = 15 wariantów:
+  scenario-choice (menedżer połączeń ×3 domeny, scheduler deadline'ów,
+  sztywna granica czasu rzeczywistego), sequence-choice (undo/LIFO, kolejka
+  FIFO z dostępem po pozycji, scalanie ze `splice`), membership-choice
+  (deduplikacja, unikalne + posortowane, zapytania zakresowe), complexity
+  (6 par „operacja → złożoność”, 3 miksy kosztów łącznych, gwarantowane O(1)),
+  pitfall-fix (erase w pętli, realokacja vs `reserve`, rehash: iterator vs
+  referencja). Parametry = domeny i liczby. Pojemność: **36 instance**
+  (łącznie 31 + 36 + 13 = 80).
+- **Ocena:** single-select; wyjaśnienie po odpowiedzi porównuje koszty operacji
+  (O(1)/O(log n)/O(n) plus mnożnik częstotliwości) — celowo pod kryterium Marka:
+  „jak szybko reaguje algorytm i jak często poszczególne operacje się wykonują”.
+
 ## 1. Proponowana architektura
 
 - **Frontend (rdzeń):** SPA w przeglądarce — generacja zadań, logika przejść poziomów, liczenie i wyświetlanie wyniku.
@@ -116,6 +140,8 @@ jedna kategoria = jeden wpis. Build + lint czysto; testy logiki w node
 threads); smoke test w przeglądarce: pełny bieg Kontenery junior→senior
 (w tym multi-select w jednym ticku), bieg Promptowanie AI junior 3/3 + bramka,
 przełącznik PL/EN w trakcie biegu, wynik ogólny z realnymi danymi.
+*(Korekta 12.12: archetypy Dockerowe kategorii Kontenery zastąpiono strukturami
+danych — patrz piąty blok decyzji §0; pojemność puli Kontenery: 36 instance.)*
 
 **Faza 5 — Wynik ogólny + dopracowanie** ✅ (12.12.2026)
 Agregacja międzykategoryjna, dopracowanie UI, testy.
@@ -142,7 +168,7 @@ wynik ogólny z realnymi danymi, dark mode (emulacja CDP).
 - **Seedowanie:** deterministyczne na sesję, żeby wynik był powtarzalny w obrębie jednej sesji.
 - **Antypowtórze:** unikać powtórzeń tej samej kombinacji w sesji (historia / cooldown).
 - **Pojemność:** zliczyć kombinacje; cel: liczność ≫ oczekiwana liczba kandydatów.
-  Stan (Faza 4): threads 31 + containers 27 + ai-prompting 13 = 71 instance
+  Stan (po korekcie 12.12): threads 31 + containers 36 + ai-prompting 13 = 80 instance
   (licznik: `combinationCount()` w `src/generator/index.ts`, display w stopce
   kategorii). Pula rośnie przy dopracowywaniu wariantów.
 - **Działanie:** po stronie przeglądarki (bez Backendu), więc zgodne z „zero danych na serwerze".
@@ -195,6 +221,8 @@ Wszystkie trzy oceniają się kliencko (wybór opcji / dopasowanie do wzorca) �
    wariantów / 27 instance, Promptowanie AI 9 wariantów / 13 instance wg §4).
 6. ~~Faza 5 — dopracowanie~~ — ✅ gotowa 12.12.2026 (§2: testy `npm test`,
    dopracowanie UI, pełne biegi end-to-end zweryfikowane w node i w przeglądarce).
+7. ~~Korekta kategorii Kontenery~~ — ✅ 12.12.2026: struktury danych zamiast
+   Dockera (15 wariantów / 36 instance; piąty blok decyzji §0).
 
 **MVP jest domknięte.** Kolejne kroki (opcjonalne, do decyzji Marka):
 

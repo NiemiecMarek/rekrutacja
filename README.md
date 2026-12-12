@@ -24,7 +24,7 @@ Założenia przewodnie:
 MVP = trzy kategorie + podsumowanie:
 
 1. **Wielowątkowość** — współbieżność: wyścigi (race conditions), zakleszczenia (deadlock), synchronizacja (mutex / semaphore / atomics), producer–consumer, pula wątków.
-2. **Kontenery** — Docker / konteneryzacja: Dockerfile, obrazy i warstwy, compose, woluminy, sieć, podstawy bezpieczeństwa.
+2. **Kontenery** — struktury danych: dobór vectora, listy, mapy, setu (i ich wariantów) do scenariusza; uzasadnienie kosztem i częstotliwością operacji (dodawanie / usuwanie / wyszukiwanie).
 3. **Promptowanie AI** — ocena **pracy z AI** (zob. §6), nie "napisz jeden prompt".
 
 Do tego zakładka:
