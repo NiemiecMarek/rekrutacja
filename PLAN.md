@@ -45,8 +45,16 @@ Wykonane: Vite + React + TypeScript, zakładki (3 kategorie + wynik ogólny), pr
 typy modelu danych (`src/types.ts`), rejestr kategorii (`src/categories.ts` — dodanie kategorii
 = jeden wpis), build + lint czysto, smoke test w przeglądarce.
 
-**Faza 2 — Generator zadań (pierwsza kategoria)**
-Schemat zadania + generator kombinatoryczny (PL/EN). Jedna kategoria end-to-end — rekomendacja: **wielowątkowość** (najczystsza do modelowania). Kilka szablonów + pula kombinacji.
+**Faza 2 — Generator zadań (pierwsza kategoria)** ✅ (12.12.2026)
+Schemat zadania + generator kombinatoryczny (PL/EN). Jedna kategoria end-to-end: **wielowątkowość**.
+Wykonane: schemat `AnswerSpec`/`TaskInstance` (single/multi/text, `src/types.ts`), deterministyczny
+PRNG (mulberry32, ziarno sesji — `src/generator/rng.ts`), pula 15 wariantów w 5 archetypach
+(race-outcome, deadlock-detect, sync-choice, trace-order, bug-fix) × 3 poziomy z parametryzacją
+liczbową (`src/generator/threads.ts`), runner z antypowtórkami + licznik pojemności
+(`src/generator/index.ts`), karta zadania z odpowiedziami i natychmiastową weryfikacją kliencką
+(`src/components/TaskCard.tsx`). Pojemność: **31 rozłącznych instance** (15 wariantów × przestrzenie
+parametrów). Build + lint czysto; smoke test w przeglądarce (PL/EN, wszystkie poziomy, single/multi,
+antypowtórki; po drodze naprawiony batching React przy multi-select).
 
 **Faza 3 — Logika przejść poziomów**
 Bramki junior → mid → senior, podpoziomy z 3 zadań, liczenie rangi kategorii i wyświetlanie wyniku.
@@ -66,6 +74,9 @@ Agregacja międzykategoryjna, dopracowanie UI, testy.
 - **Seedowanie:** deterministyczne na sesję, żeby wynik był powtarzalny w obrębie jednej sesji.
 - **Antypowtórze:** unikać powtórzeń tej samej kombinacji w sesji (historia / cooldown).
 - **Pojemność:** zliczyć kombinacje; cel: liczność ≫ oczekiwana liczba kandydatów.
+  Stan (Faza 2): 31 instance = 15 wariantów × ich przestrzenie parametrów (licznik:
+  `combinationCount()` w `src/generator/index.ts`, display w stopce kategorii). Pula rośnie
+  z każdą kategorią (Faza 4) i przy dopracowywaniu wariantów.
 - **Działanie:** po stronie przeglądarki (bez Backendu), więc zgodne z „zero danych na serwerze".
 
 ## 4. Kategoria „Promptowanie AI" — notatki projektowe
@@ -106,6 +117,10 @@ Wszystkie trzy oceniają się kliencko (wybór opcji / dopasowanie do wzorca) �
 
 1. ~~Decyzja Marka nad pytaniami 1–3 z §5~~ — ✅ zamknięte 12.12.2026.
 2. ~~Faza 1 — szkielet SPA~~ — ✅ gotowe 12.12.2026.
-3. **Faza 2 — generator zadań (wielowątkowość):** schemat `TaskTemplate` + pula
-   archetyp × domena × ograniczenie × poziom, seedowanie na sesję, treść PL/EN,
-   sprawdzalne odpowiedzi (decyzja §0: single/multi-select lub krótki tekst).
+3. ~~Faza 2 — generator zadań (wielowątkowość)~~ — ✅ gotowe 12.12.2026 (§2).
+4. **Faza 3 — logika przejść poziomów:** bramki junior → mid → senior na 3 zadaniach
+   per poziom (podpoziom: 1/3 wczesny, 2/3 normalny, 3/3 zaawansowany — decyzja §0),
+   liczenie rangi kategorii, zapis progresu w sesji (ulotny), wyświetlanie wyniku
+   kategorii + propagacja do wyniku ogólnego (najniższa wspólna ranga — decyzja §0).
+   Uwaga projektowa: obecna karta zadania generuje pytania „na żądanie" — Faza 3 spinają
+   to w sekwencję 3 zadań z bramką przejścia.
