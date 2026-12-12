@@ -1,3 +1,5 @@
+import { hasGenerator } from "../generator";
+import TaskCard from "../components/TaskCard";
 import { t } from "../i18n";
 import type { Category, Lang } from "../types";
 
@@ -7,18 +9,24 @@ interface Props {
 }
 
 /**
- * Podstrona kategorii. Faza 1: pusta karta — zadania i poziomy dojdą
- * w Fazie 2 (generator) i Fazie 3 (logika przejść poziomów).
+ * Podstrona kategorii. Faza 2: kategorie z generatorem (na razie
+ * „wielowątkowość”) renderują karty zadań; pozostałe zostają placeholderem
+ * do Fazy 4 (Kontenery, Promptowanie AI).
  */
 export default function CategoryPage({ category, lang }: Props) {
   const s = t(lang);
   return (
     <section>
       <h2>{lang === "pl" ? category.namePl : category.nameEn}</h2>
-      <div className="placeholder">
-        <p className="placeholder-title">{s.categoryPlaceholderTitle}</p>
-        <p>{s.categoryPlaceholderBody}</p>
-      </div>
+      {hasGenerator(category.id) ? (
+        // key = reset stanu runnerra przy zmianie kategorii
+        <TaskCard key={category.id} categoryId={category.id} lang={lang} />
+      ) : (
+        <div className="placeholder">
+          <p className="placeholder-title">{s.categoryPlaceholderTitle}</p>
+          <p>{s.categoryPlaceholderBody}</p>
+        </div>
+      )}
     </section>
   );
 }
