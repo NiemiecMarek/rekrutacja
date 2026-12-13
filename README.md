@@ -23,7 +23,7 @@ Założenia przewodnie:
 
 MVP = trzy kategorie + podsumowanie:
 
-1. **Wielowątkowość** — zadania praktyczne na kodzie (C++): układanie blokad bez deadlocka — operacje lock/unlock wstawiane drag & drop we właściwe miejsca kodu, dobór przekazywania obiektów (unique_ptr / shared_ptr / weak_ptr / referencja), atomics i semafory, pułapki współbieżności.
+1. **Wielowątkowość** — zadania praktyczne na kodzie (C++), każde jako drag & drop (kandydat wstawia tokeny — operacje lub typy — w pola kodu): układanie blokad bez deadlocka, dobór przekazywania obiektów (unique_ptr / shared_ptr / weak_ptr / referencja), atomics i semafory, pułapki współbieżności.
 2. **Kontenery** — struktury danych: dobór vectora, listy, mapy, setu (i ich wariantów) do scenariusza; uzasadnienie kosztem i częstotliwością operacji (dodawanie / usuwanie / wyszukiwanie).
 3. **Promptowanie AI** — ocena **pracy z AI** (zob. §6), nie "napisz jeden prompt".
 

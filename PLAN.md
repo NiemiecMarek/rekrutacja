@@ -1,7 +1,7 @@
 # Rekrutacja — plan prac
 
-> Status: **MVP domknięte — Fazy 1–5 gotowe (12.12.2026); dwie korekty
-> kategorii „Wielowątkowość" 13.12.2026 (zadania praktyczne + drag & drop).**
+> Status: **MVP domknięte — Fazy 1–5 gotowe (12.12.2026); trzy korekty
+> kategorii „Wielowątkowość" 13.12.2026 (zadania praktyczne na kodzie C++ + drag & drop całej kategorii).**
 > Dokument roboczy, dopracowany po decyzjach z 12.12.2026 i 13.12.2026.
 > Opis i założenia: [`README.md`](./README.md)
 
@@ -162,6 +162,8 @@
 - **Reszta puli zostaje przy wyborze** (single/multi/text) — drag & drop
   dotyczy zadań układania blokad, nie całej kategorii (dobory własności,
   pułapki i prymitywy synchronizacji dalej jako opcje).
+  *(Trzecia korekta tego samego dnia: zastąpione — cała kategoria przerobiona
+  na drag & drop; patrz ósmy blok decyzji §0.)*
 - **Testy:** `assertValidAnswer` obsługuje gałąź `slots` (≥2 tokeny, ≥1
   pole, unikalne id pól, `correctTokenId` należy do puli tokenów); testy
   jednostkowe `checkAnswer` dla slots (poprawne / pomylone / częściowe /
@@ -171,6 +173,32 @@
   zablokowany do wypełnienia, po sprawdzeniu „Poprawnie!" i wszystkie pola
   w stanie poprawnym; ścieżka błędna — lustrzany porządek → „Niepoprawnie!"
   i czerwone pola z „powinno być:".
+
+### Decyzje z 13.12.2026 (ósmy blok — cała kategoria „Wielowątkowość" jako drag & drop)
+
+- **Trzecia korekta Marka tego samego dnia:** cała kategoria ma być drag &
+  drop — nie tylko układanie blokad. Przerobiono wszystkie pozostałe 12
+  wariantów na gałąź `slots`; razem 15/15 zadań kategorii działa mechaniką
+  przeciągania i upuszczania (ta sama karta, pulka tokenów, ocena per pole —
+  schemat z siódmego bloku).
+- **Wzorce konwersji:**
+  - dobory własności (J4, M2, S3) — kandydat przeciąga typ wskaźnika
+    (`unique_ptr` / `shared_ptr` / `weak_ptr` / referencja / surowy wskaźnik);
+  - pułapki (J5, M5 — poprawnie `// bez blokady`; S4 — poprawnie `lock_guard`,
+    bo stan jest współdzielony) — werdykt stał się umieszczeniem decyzji:
+    kandydat przeciąga właściwy token w pola kodu;
+  - prymitywy (J3 atomic, M3 semafor) — poprawna deklaracja / operacja
+    (`fetch_add` zamiast `++`, `acquire`/`release` zamiast lock/unlock);
+  - miksy (M1, M4, S1) — `lock_guard` / atomika we właściwe miejsca.
+- **Pojemność bez zmian:** 28 instance (`paramSpace` nietknięte — konwersja
+  zmienia kształt odpowiedzi, nie liczbę kombinacji).
+- **Spójność:** chip `constraint` w J1/S2/S5 zmieniony z `drag & drop` na
+  `lock order` (tematyczny jak pozostałe 12 — mechanika DnD powszechna, więc
+  chip opisuje temat, nie mechanikę); pytanie M2 `wpisać` → `wstawić`.
+- **Weryfikacja:** typecheck czysty; 30/30 testów (spójność puli 270 instance,
+  gałąź `slots` w `checkAnswer` i `assertValidAnswer`); zrzut treści wszystkich
+  15 wariantów — każdy zbudowany jako `slots`, polski tekst bez zanieczyszczeń;
+  skan znaków czysty; `vite build` przechodzi.
 
 ## 1. Proponowana architektura
 
@@ -320,14 +348,16 @@ Wszystkie trzy oceniają się kliencko (wybór opcji / dopasowanie do wzorca) �
 9. ~~Korekta mechaniki układania blokad~~ — ✅ 13.12.2026: drag & drop
    (tokeny w pola `@@id@@` w kodzie) zamiast wyboru ze schematów;
    3 warianty przerobione na `slots` (siódmy blok decyzji §0).
+10. ~~Cała kategoria Wielowątkowość jako drag & drop~~ — ✅ 13.12.2026:
+   wszystkie 15 wariantów w `slots` (ósmy blok decyzji §0); pojemność bez
+   zmian (28 instance).
 
 **MVP jest domknięte.** Kolejne kroki (opcjonalne, do decyzji Marka):
 
-- pokrycie drag & drop w biegu juniora: tylko 1 z 5 juniorowych wariantów
-  to układanie blokad (J1), a bieg losuje 3 z 5 przy losowym ziarnie na
-  załadowanie strony — więc ok. 40% biegów w ogóle nie testuje ustawiania
-  mutexów (spostrzeżenie 13.12 po przeglądzie Marka; do decyzji: gwarantowane
-  pierwsze zadanie biegu / drugi wariant drag & drop w puli juniora / bez zmian),
+- ~~pokrycie drag & drop w biegu juniora~~ — ✅ rozwiązane 13.12 (trzecia
+  korekta): cała kategoria przerobiona na drag & drop (15/15 wariantów w
+  `slots`), więc każdy bieg testuje przeciąganie — spostrzeżenie o ~40%
+  biegów bez DnD nieaktualne (ósmy blok decyzji §0).
 - powiększanie puli zadań (obecnie 72 instance; cel: ≫ liczba kandydatów),
 - deploy na hosting statyczny (gotowy build `dist/`),
 - nowe kategorie (rejestr: jeden wpis + tablica wariantów),
