@@ -323,6 +323,11 @@ Wszystkie trzy oceniają się kliencko (wybór opcji / dopasowanie do wzorca) �
 
 **MVP jest domknięte.** Kolejne kroki (opcjonalne, do decyzji Marka):
 
+- pokrycie drag & drop w biegu juniora: tylko 1 z 5 juniorowych wariantów
+  to układanie blokad (J1), a bieg losuje 3 z 5 przy losowym ziarnie na
+  załadowanie strony — więc ok. 40% biegów w ogóle nie testuje ustawiania
+  mutexów (spostrzeżenie 13.12 po przeglądzie Marka; do decyzji: gwarantowane
+  pierwsze zadanie biegu / drugi wariant drag & drop w puli juniora / bez zmian),
 - powiększanie puli zadań (obecnie 72 instance; cel: ≫ liczba kandydatów),
 - deploy na hosting statyczny (gotowy build `dist/`),
 - nowe kategorie (rejestr: jeden wpis + tablica wariantów),
