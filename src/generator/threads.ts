@@ -16,6 +16,9 @@
  *   plus zadanie mieszane (smart pointer + mutex),
  * - senior: wszystko wymieszane na raz — kilka tematów w jednym fragmencie kodu.
  *
+ * Mechanika odpowiedzi: `slots` (drag & drop) dla układania blokad —
+ * korekta Marka 13.12: tokeny kodu przeciąga się w pola @@id@@ we fragmencie,
+ * a nie wybiera z listy (siódmy blok decyzji w PLAN.md).
  * Poprzednia pula (quizy teoretyczne: race-outcome, trace-order, DCL) została
  * zastąpiona — historia w git.
  */
@@ -29,71 +32,70 @@ export type ThreadsVariant = TaskVariant;
 // ---------------------------------------------------------------------------
 
 /**
- * J1 — układanie blokad: dwa wątki, dwa zasoby, odwrotne kolejności.
- * Zadanie: jak rozmieścić blokady, żeby nie było deadlocka.
+ * J1 — układanie blokad DRAG & DROP: wątek 1 dany (blokuje a, potem b),
+ * kandydat uzupełnia cztery operacje wątku 2 (przelew w drugą stronę).
+ * Poprawnie: spójny globalny porządek (a, b) + zwolnienia LIFO (b, a).
+ * Pułapka: lustrzany porządek wątku 2 (b, a) = deadlock.
  */
 const lockOrderJunior: ThreadsVariant = {
   id: "threads.lock.transfer.junior",
   archetype: "lock-placement",
   domain: "transfer",
   level: "junior",
-  constraint: "two locks",
+  constraint: "drag & drop",
   paramSpace: 2, // domena: konta / półki magazynu
   build: (rng) => {
     const domain = Math.floor(rng() * 2);
-    const r1 = domain === 0 ? "A" : "X";
-    const r2 = domain === 0 ? "B" : "Y";
-    const opPl =
-      domain === 0 ? "przelewu między kontami" : "przekładania towaru między półkami";
-    const opEn =
-      domain === 0 ? "a money transfer between accounts" : "a goods move between shelves";
+    const r1 = domain === 0 ? "a" : "x";
+    const r2 = domain === 0 ? "b" : "y";
+    const R1 = r1.toUpperCase();
+    const R2 = r2.toUpperCase();
+    const opPl = domain === 0 ? "przelew" : "przekład towaru";
+    const opEn = domain === 0 ? "a transfer" : "a goods move";
     return {
       archetype: "lock-placement",
       domain: "transfer",
       level: "junior",
-      constraint: "two locks",
+      constraint: "drag & drop",
       question: {
-        pl: `Dwa wątki wykonują operację ${opPl} na zasobach ${domain === 0 ? "A i B" : "X i Y"}, każdy zasób ma własny mutex. Jak rozmieścić blokady, żeby nie było deadlocka?`,
-        en: `Two threads perform ${opEn} on resources ${r1} and ${r2}, each with its own mutex. How should the locks be placed to avoid a deadlock?`,
+        pl: `Wątek 1 jest gotowy: robi ${opPl} ${R1}→${R2} — blokuje ${r1}, potem ${r2}. Uzupełnij wątek 2, który robi to w drugą stronę (${R2}→${R1}): wstaw cztery operacje (dwie blokady i dwa zwolnienia) tak, żeby nie było deadlocka.`,
+        en: `Thread 1 is done: it performs ${opEn} ${R1}→${R2} — locks ${r1}, then ${r2}. Complete thread 2, which does it in the opposite direction (${R2}→${R1}): place the four operations (two locks and two releases) so no deadlock occurs.`,
       },
       code: [
-        `// thread 1: needs ${r1} i ${r2}      // thread 2: needs ${r2} i ${r1}`,
+        `// wątek 1 (gotowy): ${opPl} ${R1}→${R2}`,
+        `${r1}.lock();`,
+        `...praca na ${R1}...`,
+        `${r2}.lock();`,
+        `...praca na ${R2}...`,
+        `${r2}.unlock();`,
+        `${r1}.unlock();`,
         "",
-        "a.lock();                       b.lock();",
-        "...                            ...",
-        "b.lock();                       a.lock();",
-        "...                            ...",
-        "b.unlock(); a.unlock();         a.unlock(); b.unlock();",
+        `// wątek 2 (uzupełnij): ${opPl} ${R2}→${R1}`,
+        "@@s1@@",
+        "@@s2@@",
+        `...praca na ${R2}...`,
+        `...praca na ${R1}...`,
+        "@@s3@@",
+        "@@s4@@",
       ].join("\n"),
       answer: {
-        kind: "single",
-        options: [
-          opt(
-            "consistent",
-            `Oba wątki blokują w jednym ustalonym porządku: zawsze najpierw ${r1}, potem ${r2}`,
-            `Both threads lock in one fixed order: always ${r1} first, then ${r2}`,
-          ),
-          opt(
-            "as-is",
-            "Zostawić jak w kodzie — scheduler i tak to ułoży",
-            "Leave as in the code — the scheduler will sort it out anyway",
-          ),
-          opt(
-            "one-lock",
-            `Blokować tylko ${r1}; ${r2} nie wymaga blokady`,
-            `Lock only ${r1}; ${r2} needs no lock`,
-          ),
-          opt(
-            "sleep",
-            "Dodać sleep między blokowaniem pierwszego i drugiego mutexu",
-            "Add a sleep between locking the first and the second mutex",
-          ),
+        kind: "slots",
+        tokens: [
+          opt("l1", `${r1}.lock();`, `${r1}.lock();`),
+          opt("l2", `${r2}.lock();`, `${r2}.lock();`),
+          opt("u2", `${r2}.unlock();`, `${r2}.unlock();`),
+          opt("u1", `${r1}.unlock();`, `${r1}.unlock();`),
         ],
-        correctId: "consistent",
+        slots: [
+          { id: "s1", correctTokenId: "l1" },
+          { id: "s2", correctTokenId: "l2" },
+          { id: "s3", correctTokenId: "u2" },
+          { id: "s4", correctTokenId: "u1" },
+        ],
       },
       explanation: {
-        pl: `Deadlock powstaje, gdy wątki czekają na zasoby w sprzecznej kolejności: T1 trzyma ${r1} i czeka na ${r2}, a T2 trzyma ${r2} i czeka na ${r1}. Jednolity globalny porządek blokowania (zawsze ${r1} potem ${r2}) łamie ten cykl. Blokada tylko jednego mutexu zostawia drugi bez ochrony (wyścig danych), a sleep tylko zmniejsza prawdopodobieństwo kolizji.`,
-        en: `A deadlock arises when threads wait for resources in opposite order: T1 holds ${r1} and waits for ${r2}, while T2 holds ${r2} and waits for ${r1}. A single global lock order (always ${r1} then ${r2}) breaks that cycle. Locking only one mutex leaves the other unprotected (a data race), and a sleep only lowers the chance of a collision.`,
+        pl: `Odwrotna kolejność wygląda naturalnie — wątek 2 najpierw pracuje na ${R2}, więc sięgoby po ${r2}.lock() jako pierwsze — ale tworzy cykl: T1 trzyma ${r1} i czeka na ${r2}, a T2 trzyma ${r2} i czeka na ${r1}. Ratunek to jeden spójny globalny porządek: oba wątki blokują najpierw ${r1}, potem ${r2}; wątek 2 trzyma ${r1} dłużej, niż „musi”, ale o to właśnie chodzi w porządku blokowania. Zwolnienia w kolejności odwrotnej (LIFO): ${r2}.unlock(), potem ${r1}.unlock() — tak jak w gotowym wątku 1.`,
+        en: `The reverse order looks natural — thread 2 works on ${R2} first, so one would reach for ${r2}.lock() first — but it creates a cycle: T1 holds ${r1} and waits for ${r2}, while T2 holds ${r2} and waits for ${r1}. The fix is one consistent global order: both threads lock ${r1} first, then ${r2}; thread 2 holds ${r1} longer than it "must", but that is what lock ordering is about. Releases in reverse (LIFO): ${r2}.unlock(), then ${r1}.unlock() — just like in the finished thread 1.`,
       },
     };
   },
@@ -805,60 +807,55 @@ const mixTransferSenior: ThreadsVariant = {
 };
 
 /**
- * S2 — celowe wywołanie deadlocka: która zmiana go wprowadzi?
+ * S2 — celowe wywołanie deadlocka DRAG & DROP: wątek 1 dany (a → b),
+ * kandydat wstawia blokady wątku 2 tak, żeby powstał deadlock (lustrzany
+ * porządek b → a). Rozpoznawanie złego wzorca, nie tylko budowanie dobrego.
  */
 const deadlockCraftSenior: ThreadsVariant = {
   id: "threads.deadlock.craft.senior",
   archetype: "lock-placement",
   domain: "craft",
   level: "senior",
-  constraint: "craft deadlock",
+  constraint: "drag & drop",
   paramSpace: 1,
   build: () => ({
     archetype: "lock-placement",
     domain: "craft",
     level: "senior",
-    constraint: "craft deadlock",
+    constraint: "drag & drop",
     question: {
-      pl: "Oba wątki blokują mutexy w tym samym porządku — deadlocka nie ma. Która zmiana WPROWADZI deadlock?",
-      en: "Both threads lock the mutexes in the same order — no deadlock. Which change WILL INTRODUCE a deadlock?",
+      pl: "Wątek 1 jest gotowy: blokuje a, potem b. Uzupełnij wątek 2 — wstaw dwie blokady tak, żeby kod się zakleszczył (deadlock).",
+      en: "Thread 1 is done: it locks a, then b. Complete thread 2 — place the two locks so the code deadlocks.",
     },
     code: [
-      "// thread 1:                         // thread 2:",
-      "lock_guard la(mtxA);                 lock_guard la(mtxA);",
-      "lock_guard lb(mtxB);                 lock_guard lb(mtxB);",
-      "...                                 ...",
-      "// (oba wątki w tej samej kolejności A → B)",
+      "// wątek 1 (gotowy):",
+      "a.lock();",
+      "...praca...",
+      "b.lock();",
+      "...praca...",
+      "b.unlock();",
+      "a.unlock();",
+      "",
+      "// wątek 2 (uzupełnij blokady — tak, żeby powstał deadlock):",
+      "@@s1@@",
+      "...praca...",
+      "@@s2@@",
+      "...praca...",
     ].join("\n"),
     answer: {
-      kind: "single",
-      options: [
-        opt(
-          "reverse",
-          "Wątek 2 blokuje w odwrotnej kolejności: najpierw mtxB, potem mtxA",
-          "Thread 2 locks in reverse order: mtxB first, then mtxA",
-        ),
-        opt(
-          "manual-same",
-          "Zamiana lock_guard na ręczne lock/unlock w tym samym porządku",
-          "Replacing lock_guard with manual lock/unlock in the same order",
-        ),
-        opt(
-          "third",
-          "Dodanie trzeciego mutexu mtxC blokowanego tylko przez wątek 1",
-          "Adding a third mutex mtxC locked only by thread 1",
-        ),
-        opt(
-          "recursive",
-          "Ogłoszenie mtxA jako mutex rekurencyjny (recursive)",
-          "Declaring mtxA as a recursive mutex",
-        ),
+      kind: "slots",
+      tokens: [
+        opt("a-lock", "a.lock();", "a.lock();"),
+        opt("b-lock", "b.lock();", "b.lock();"),
       ],
-      correctId: "reverse",
+      slots: [
+        { id: "s1", correctTokenId: "b-lock" },
+        { id: "s2", correctTokenId: "a-lock" },
+      ],
     },
     explanation: {
-      pl: "Deadlock wymaga CYKLU czekania: T1 trzyma A i czeka na B, a T2 trzyma B i czeka na A — daje to dopiero odwrotna kolejność. Ręczny lock w tym samym porządku nie tworzy cyklu (ryzyko wycieku blokady przy wyjątku, ale nie deadlocka). Trzeci mutex bez cyklu też nic nie wprowadza. Mutex rekurencyjny pomaga tylko temu samemu wątkowi — między wątkami nie tworzy cyklu.",
-      en: "A deadlock requires a CYCLE of waiting: T1 holds A and waits for B, while T2 holds B and waits for A — only reverse order creates that. Manual locks in the same order create no cycle (they risk a lock leak on exceptions, but no deadlock). A third mutex without a cycle changes nothing. A recursive mutex only helps the same thread — it creates no cycle between threads.",
+      pl: "Deadlock wymaga cyklu: T1 trzyma a i czeka na b, a T2 (blokując b jako pierwsze) trzyma b i czeka na a. Gdyby wątek 2 blokował w tym samym porządku (a, potem b) — nie byłoby cyklu, a więc ani deadlocka. Cel ćwiczenia: rozpoznać zły wzorzec i świadomie go zbudować — w realnym kodzie deadlock powstaje właśnie tak: przez odwrotną kolejność blokad w dwóch wątkach.",
+      en: "A deadlock requires a cycle: T1 holds a and waits for b, while T2 (locking b first) holds b and waits for a. If thread 2 locked in the same order (a, then b) — there would be no cycle, hence no deadlock. The point of the exercise: recognize the bad pattern and build it deliberately — in real code, deadlocks arise exactly this way: from opposite lock order in two threads.",
     },
   }),
 };
@@ -988,58 +985,61 @@ const trapShallowSenior: ThreadsVariant = {
 };
 
 /**
- * S5 — trzy mutexy, dwa wątki, krzyżujące się zapotrzebowania.
+ * S5 — trzy mutexy DRAG & DROP: wątek 1 dany (porządek a → b → c), kandydat
+ * uzupełnia blokady wątku 2 (czyta C, aktualizuje B, dopisuje do A).
+ * Jedyna kolejność bez deadlocka: taka sama jak wątek 1 (a, b, c).
+ * (Wcześniej single-select z wyborem strategii; przerobiony na slots wg
+ * korekty Marka 13.12 — wątek 1 dany, żeby rozmieszczenie miało
+ * jednoznaczne rozwiązanie.)
  */
 const lockThreeSenior: ThreadsVariant = {
   id: "threads.lock.three.senior",
   archetype: "lock-placement",
   domain: "three",
   level: "senior",
-  constraint: "three locks",
+  constraint: "drag & drop",
   paramSpace: 1,
   build: () => ({
     archetype: "lock-placement",
     domain: "three",
     level: "senior",
-    constraint: "three locks",
+    constraint: "drag & drop",
     question: {
-      pl: "Trzy zasoby (A, B, C), każdy z mutexem. Wątek 1 czyta A i B, potem pisze do C; wątek 2 czyta C i B, potem pisze do A. Jak blokować, żeby nie było deadlocka?",
-      en: "Three resources (A, B, C), each with a mutex. Thread 1 reads A and B, then writes to C; thread 2 reads C and B, then writes to A. How should the locks be placed to avoid a deadlock?",
+      pl: "Trzy zasoby (A, B, C), każdy z mutexem. Wątek 1 (gotowy) blokuje a, b, c: czyta A, aktualizuje B, dopisuje do C. Wątek 2: czyta C, aktualizuje B, dopisuje do A. Uzupełnij trzy blokady wątku 2 tak, żeby nie było deadlocka.",
+      en: "Three resources (A, B, C), each with a mutex. Thread 1 (done) locks a, b, c: reads A, updates B, appends to C. Thread 2: reads C, updates B, appends to A. Place thread 2's three locks so no deadlock occurs.",
     },
     code: [
-      "// thread 1: czyta A, B  →  pisze C",
-      "// thread 2: czyta C, B  →  pisze A",
-      "// (każdy zasób ma własny mutex)",
+      "// wątek 1 (gotowy): czyta A → aktualizuje B → dopisuje do C",
+      "a.lock();",
+      "b.lock();",
+      "c.lock();",
+      "...czyta A, aktualizuje B, dopisuje do C...",
+      "c.unlock();",
+      "b.unlock();",
+      "a.unlock();",
+      "",
+      "// wątek 2 (uzupełnij blokady): czyta C → aktualizuje B → dopisuje do A",
+      "@@s1@@",
+      "@@s2@@",
+      "@@s3@@",
+      "...czyta C, aktualizuje B, dopisuje do A...",
     ].join("\n"),
     answer: {
-      kind: "single",
-      options: [
-        opt(
-          "global-order",
-          "Jeden globalny porządek w obu wątkach (np. zawsze B, potem A, potem C — dowolna utrwalona permutacja)",
-          "One global order in both threads (e.g. always B, then A, then C — any fixed permutation)",
-        ),
-        opt(
-          "natural",
-          "Każdy wątek w swojej naturalnej kolejności: T1 A→B→C, T2 C→B→A",
-          "Each thread in its natural order: T1 A→B→C, T2 C→B→A",
-        ),
-        opt(
-          "write-only",
-          "Blokować tylko zasób zapisywany; odczyty bez blokady",
-          "Lock only the resource being written; reads without a lock",
-        ),
-        opt(
-          "copies",
-          "Bez blokad — każdy wątek pracuje na własnej kopii A, B, C",
-          "No locks — each thread works on its own copy of A, B, C",
-        ),
+      kind: "slots",
+      tokens: [
+        opt("a-lock", "a.lock();", "a.lock();"),
+        opt("b-lock", "b.lock();", "b.lock();"),
+        opt("c-lock", "c.lock();", "c.lock();"),
       ],
-      correctId: "global-order",
+      slots: [
+        { id: "s1", correctTokenId: "a-lock" },
+        { id: "s2", correctTokenId: "b-lock" },
+        { id: "s3", correctTokenId: "c-lock" },
+      ],
     },
     explanation: {
-      pl: "Przy trzech zasobach i krzyżujących się zapotrzebowaniach jedyną prostą gwarancją braku deadlocka jest JEDEN globalny porządek blokowania dla wszystkich wątków — każdy blokuje w tej samej ustalonej kolejności, więc cykl czekania nie ma skąd się wziąć. Naturalne, odwrotne kolejności tworzą klasyczny cykl. Blokowanie tylko zasobu zapisywanego zostawia odczyty bez ochrony (wyścig), a kopie zmieniają semantykę zadania — wątki pracowałyby na rozdzielnych kopiach zamiast na wspólnych danych. Alternatywnie: std::lock(mA, mB, mC) lub tryLock z wycofaniem się — też łamią cykl, na koszt bardziej skomplikowanej logiki.",
-      en: "With three resources and crossing needs, the only simple guarantee against deadlock is ONE global lock order for all threads — every thread locks in the same fixed order, so no cycle can form. Natural, opposite orders create the classic cycle. Locking only the written resource leaves reads unprotected (a race), and copies change the task's semantics — the threads would work on separate copies instead of shared data. Alternatives: std::lock(mA, mB, mC) or tryLock with backoff — they also break the cycle, at the cost of more complex logic.",
+      pl: "Przy krzyżujących się potrzebach jedyną prostą gwarancją braku deadlocka jest JEDEN globalny porządek blokowania dla obu wątków. Wątek 1 ustalił go: a → b → c. Wątek 2 musi blokować w tym samym porządku — nawet jeśli „naturalnie” najpierw pracuje na C: blokuje a, potem b, potem c i trzyma je przez całą operację. Lustrzany porządek (c → b → a) tworzy klasyczny cykl: T1 trzyma a, b i czeka na c, a T2 trzyma c, b i czeka na a. Alternatywnie: std::lock(a, b, c) albo tryLock z wycofaniem się — też łamią cykl, na koszt bardziej skomplikowanej logiki.",
+      en: "With crossing needs, the only simple guarantee against deadlock is ONE global lock order for both threads. Thread 1 fixed it: a → b → c. Thread 2 must lock in the same order — even though it \"naturally\" works on C first: it locks a, then b, then c and holds them for the whole operation. A mirror order (c → b → a) creates the classic cycle: T1 holds a, b and waits for c, while T2 holds c, b and waits for a. Alternatives: std::lock(a, b, c) or tryLock with backoff — they also break the cycle, at the cost of more complex logic.",
     },
   }),
 };

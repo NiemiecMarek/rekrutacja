@@ -61,6 +61,8 @@ export interface AnswerOption {
 /**
  * Sprawdzalna odpowiedź (decyzja 12.12.2026: weryfikacja kliencka,
  * odpowiedź single/multi-select lub krótki tekst normalizowany).
+ * Od 13.12.2026 dodatkowo `slots` — drag & drop tokenów w pola kodu
+ * (korekta Marka: układanie blokad ma być przeciąganiem, nie quizem ABCD).
  */
 export type AnswerSpec =
   | {
@@ -78,6 +80,13 @@ export type AnswerSpec =
       kind: "text";
       /** Akceptowane odpowiedzi po normalizacji (trim, lowercase, zbite spacje). */
       accepted: string[];
+    }
+  | {
+      kind: "slots";
+      /** Tokeny przeciągane do pól (fragmenty kodu); mogą służyć wielokrotnie. */
+      tokens: AnswerOption[];
+      /** Pola w kolejności wyświetlania; kod zadania ma markery `@@id@@`. */
+      slots: { id: string; correctTokenId: string }[];
     };
 
 /** Wygenerowane zadanie — gotowe do wyświetlenia i sprawdzenia w przeglądarce. */

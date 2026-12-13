@@ -55,6 +55,11 @@ export const STRINGS = {
     explanationLabel: "Wyjaśnienie",
     multiHint: "Wybierz wszystkie poprawne odpowiedzi.",
     textPlaceholder: "Wpisz odpowiedź…",
+    slotsHint:
+      "Przeciągnij token na pole w kodzie albo kliknij token, potem pole. Kliknięcie wypełnionego pola go czyści.",
+    btnClearSlots: "Wyczyść pola",
+    slotsShouldBe: "powinno być:",
+    slotEmpty: "upuść tutaj",
     noTaskForLevel: "Brak zadań dla tego poziomu.",
     taskSpacePrefix: "Przestrzeń zadań:",
     taskSpaceSuffix: "wariantów",
@@ -116,6 +121,11 @@ export const STRINGS = {
     explanationLabel: "Explanation",
     multiHint: "Select all correct answers.",
     textPlaceholder: "Type your answer…",
+    slotsHint:
+      "Drag a token onto a field in the code, or click a token and then a field. Clicking a filled field clears it.",
+    btnClearSlots: "Clear fields",
+    slotsShouldBe: "should be:",
+    slotEmpty: "drop here",
     noTaskForLevel: "No tasks for this level.",
     taskSpacePrefix: "Task space:",
     taskSpaceSuffix: "variants",

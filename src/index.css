@@ -342,6 +342,73 @@ body {
   background: var(--bad-soft);
 }
 
+/* --- Drag & drop (od 13.12.2026: układanie blokad przeciąganiem) --------- */
+
+.token-pool {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 10px 0;
+}
+
+.token {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.85rem;
+  padding: 6px 10px;
+  border: 1px dashed var(--border);
+  border-radius: 6px;
+  background: var(--code-bg);
+  color: var(--text);
+  cursor: grab;
+}
+
+.token:active {
+  cursor: grabbing;
+}
+
+.token-active {
+  border-style: solid;
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.slot {
+  display: inline-block;
+  min-width: 110px;
+  padding: 0 6px;
+  text-align: center;
+  border-bottom: 2px dashed var(--border);
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.slot-filled {
+  border-bottom-style: solid;
+  background: var(--code-bg);
+}
+
+.slot-correct {
+  border-bottom: 2px solid var(--ok);
+  background: var(--ok-soft);
+}
+
+.slot-wrong {
+  border-bottom: 2px solid var(--bad);
+  background: var(--bad-soft);
+}
+
+.slot-empty {
+  color: var(--muted);
+  font-size: 0.8em;
+}
+
+.slot-fix {
+  display: inline-block;
+  margin-left: 6px;
+  font-size: 0.72rem;
+  color: var(--bad);
+}
+
 .text-answer {
   width: 100%;
   border: 1px solid var(--border);

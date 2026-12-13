@@ -112,10 +112,22 @@ function assertValidAnswer(answer: AnswerSpec, where: string): void {
         `${where}: poprawne id spoza opcji`,
       );
     }
-  } else {
+  } else if (answer.kind === "text") {
     assert.ok(answer.accepted.length >= 1, `${where}: text bez akceptowanych odpowiedzi`);
     for (const a of answer.accepted) {
       assert.ok(a.trim().length > 0, `${where}: pusta odpowiedź tekstowa`);
+    }
+  } else {
+    // slots (drag & drop od 13.12.2026)
+    assert.ok(answer.tokens.length >= 2, `${where}: slots z mniej niż 2 tokenami`);
+    assert.ok(answer.slots.length >= 1, `${where}: slots bez pól`);
+    const slotIds = answer.slots.map((s) => s.id);
+    assert.equal(new Set(slotIds).size, slotIds.length, `${where}: zduplikowane id slotów`);
+    for (const s of answer.slots) {
+      assert.ok(
+        answer.tokens.some((t) => t.id === s.correctTokenId),
+        `${where}: correctTokenId spoza tokenów`,
+      );
     }
   }
 }
@@ -347,16 +359,35 @@ test("spójność puli: 270 instance (3 kategorie × 90) — pełna ważność p
         assert.ok(t.code.trim().length > 0, `${cat} (${t.id}): pusty blok kodu`);
       }
       assertValidAnswer(t.answer, `${cat} (${t.id})`);
-      const ids = t.answer.kind !== "text" ? t.answer.options.map((o) => o.id) : [];
-      assert.equal(
-        new Set(ids).size,
-        ids.length,
-        `${cat} (${t.id}): zduplikowane id opcji`,
-      );
-      if (t.answer.kind !== "text") {
+      if (t.answer.kind === "single" || t.answer.kind === "multi") {
+        const ids = t.answer.options.map((o) => o.id);
+        assert.equal(
+          new Set(ids).size,
+          ids.length,
+          `${cat} (${t.id}): zduplikowane id opcji`,
+        );
         for (const o of t.answer.options) {
           assert.ok(o.text.pl.trim().length > 0, `${cat} (${t.id}): opcja PL pusta`);
           assert.ok(o.text.en.trim().length > 0, `${cat} (${t.id}): opcja EN pusta`);
+        }
+      }
+      if (t.answer.kind === "slots") {
+        assert.ok(t.code !== null, `${cat} (${t.id}): slots bez kodu`);
+        const tokenIds = t.answer.tokens.map((tk) => tk.id);
+        assert.equal(
+          new Set(tokenIds).size,
+          tokenIds.length,
+          `${cat} (${t.id}): zduplikowane id tokenów`,
+        );
+        for (const tk of t.answer.tokens) {
+          assert.ok(tk.text.pl.trim().length > 0, `${cat} (${t.id}): token PL pusty`);
+          assert.ok(tk.text.en.trim().length > 0, `${cat} (${t.id}): token EN pusty`);
+        }
+        for (const sl of t.answer.slots) {
+          assert.ok(
+            (t.code as string).includes(`@@${sl.id}@@`),
+            `${cat} (${t.id}): brak markera @@${sl.id}@@ w kodzie`,
+          );
         }
       }
     }
@@ -401,6 +432,27 @@ test("text: normalizacja (wielkość liter, spacje) i pudło", () => {
   assert.equal(checkAnswer(textSpec, "Mutex   Lock"), false);
   assert.equal(checkAnswer(textSpec, 42 as unknown as string), false);
   assert.equal(checkAnswer(textSpec, null), null);
+});
+
+const slotsSpec: AnswerSpec = {
+  kind: "slots",
+  tokens: [
+    { id: "ta", text: { pl: "a.lock();", en: "a.lock();" } },
+    { id: "tb", text: { pl: "b.lock();", en: "b.lock();" } },
+  ],
+  slots: [
+    { id: "s1", correctTokenId: "ta" },
+    { id: "s2", correctTokenId: "tb" },
+  ],
+};
+
+test("slots: pełny poprawny / pomylony / częściowy / null / zły kształt", () => {
+  assert.equal(checkAnswer(slotsSpec, { s1: "ta", s2: "tb" }), true);
+  assert.equal(checkAnswer(slotsSpec, { s1: "tb", s2: "ta" }), false);
+  assert.equal(checkAnswer(slotsSpec, { s1: "ta" }), false);
+  assert.equal(checkAnswer(slotsSpec, null), null);
+  assert.equal(checkAnswer(slotsSpec, "ta"), false);
+  assert.equal(checkAnswer(slotsSpec, ["ta", "tb"]), false);
 });
 
 // --- podsumowanie -----------------------------------------------------------------

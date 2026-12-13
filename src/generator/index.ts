@@ -113,7 +113,7 @@ export function normalizeText(s: string): string {
   return s.trim().toLowerCase().replace(/\s+/g, " ");
 }
 
-export type AnswerSelection = string | string[] | null;
+export type AnswerSelection = string | string[] | Record<string, string> | null;
 
 /** Zwraca true/false po sprawdzeniu, null gdy kandydat jeszcze nie odpowiedział. */
 export function checkAnswer(spec: AnswerSpec, selection: AnswerSelection): boolean | null {
@@ -133,6 +133,12 @@ export function checkAnswer(spec: AnswerSpec, selection: AnswerSelection): boole
       if (typeof selection !== "string") return false;
       const norm = normalizeText(selection);
       return spec.accepted.some((a) => normalizeText(a) === norm);
+    }
+    case "slots": {
+      if (selection === null) return null;
+      if (typeof selection !== "object" || Array.isArray(selection)) return false;
+      const sel = selection as Record<string, string>;
+      return spec.slots.every((s) => sel[s.id] === s.correctTokenId);
     }
   }
 }
