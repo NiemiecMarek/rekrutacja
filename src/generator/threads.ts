@@ -42,7 +42,7 @@ const lockOrderJunior: ThreadsVariant = {
   archetype: "lock-placement",
   domain: "transfer",
   level: "junior",
-  constraint: "drag & drop",
+  constraint: "lock order",
   paramSpace: 2, // domena: konta / półki magazynu
   build: (rng) => {
     const domain = Math.floor(rng() * 2);
@@ -56,7 +56,7 @@ const lockOrderJunior: ThreadsVariant = {
       archetype: "lock-placement",
       domain: "transfer",
       level: "junior",
-      constraint: "drag & drop",
+      constraint: "lock order",
       question: {
         pl: `Wątek 1 jest gotowy: robi ${opPl} ${R1}→${R2} — blokuje ${r1}, potem ${r2}. Uzupełnij wątek 2, który robi to w drugą stronę (${R2}→${R1}): wstaw cztery operacje (dwie blokady i dwa zwolnienia) tak, żeby nie było deadlocka.`,
         en: `Thread 1 is done: it performs ${opEn} ${R1}→${R2} — locks ${r1}, then ${r2}. Complete thread 2, which does it in the opposite direction (${R2}→${R1}): place the four operations (two locks and two releases) so no deadlock occurs.`,
@@ -131,42 +131,36 @@ const sectionCacheJunior: ThreadsVariant = {
         ? [
             "// oba wątki wykonują ten fragment równocześnie:",
             "",
+            "@@s1@@",
             "if (items.size() < MAX) {     // 1. sprawdź",
             "    items.push_back(item);    // 2. zadziałaj",
             "}",
+            "@@s2@@",
           ].join("\n")
         : [
             "// oba wątki wykonują ten fragment równocześnie:",
             "",
+            "@@s1@@",
             "if (sessions.size() < CAPACITY) {   // 1. sprawdź",
             "    sessions[id] = session;         // 2. zadziałaj",
             "}",
+            "@@s2@@",
           ].join("\n"),
       answer: {
-        kind: "single",
-        options: [
+        kind: "slots",
+        tokens: [
+          opt("lock", "mtx.lock();", "mtx.lock();"),
+          opt("unlock", "mtx.unlock();", "mtx.unlock();"),
           opt(
-            "whole",
-            "Jeden mutex obejmujący cały if — i sprawdzenie, i dodanie",
-            "One mutex covering the whole if — both the check and the insert",
-          ),
-          opt(
-            "push-only",
-            "Mutex tylko wokół dodania elementu — samo dodanie jest niebezpieczne",
-            "A mutex only around the insert — the insert itself is the dangerous part",
-          ),
-          opt(
-            "atomic-size",
-            "Licznik atomowy zamiast odczytu rozmiaru, reszta bez blokady",
-            "An atomic counter instead of the size read, the rest without a lock",
-          ),
-          opt(
-            "none",
-            "Bez blokady — odczyt rozmiaru i dodanie są operacjami atomowymi",
-            "No lock — the size read and the insert are atomic operations",
+            "nolock",
+            "// bez blokady — odczyt rozmiaru i dodanie są atomowe",
+            "// no lock — the size read and the insert are atomic",
           ),
         ],
-        correctId: "whole",
+        slots: [
+          { id: "s1", correctTokenId: "lock" },
+          { id: "s2", correctTokenId: "unlock" },
+        ],
       },
       explanation: {
         pl: "Check-then-act nie jest atomowy: dwa wątki mogą jednocześnie przejść sprawdzenie (np. rozmiar MAX-1) i oba dodać — limit zostanie przekroczony. Mutex musi obejmować CAŁĄ sekcję (sprawdzenie + zmianę). Ochrona samego dodania chroni strukturę danych, ale nie niezmiennika; atomowy licznik też nie łączy obu kroków w całość.",
@@ -194,40 +188,29 @@ const atomicCounterJunior: ThreadsVariant = {
       level: "junior",
       constraint: "atomic",
       question: {
-        pl: `${threads} wątki po prostu liczą — każdy dodaje 1 do współdzielonego licznika; nie ma innych niezmienników. Jaka jedna zmiana da poprawny licznik przy najniższym koszcie?`,
-        en: `${threads} threads merely count — each adds 1 to the shared counter; there are no other invariants. Which single change gives a correct counter at the lowest cost?`,
+        pl: `${threads} wątki po prostu liczą — każdy dodaje 1 do współdzielonego licznika; nie ma innych niezmienników. Uzupełnij deklarację i inkrementację tak, żeby licznik był poprawny przy najniższym koszcie.`,
+        en: `${threads} threads merely count — each adds 1 to the shared counter; there are no other invariants. Complete the declaration and the increment so the counter is correct at the lowest cost.`,
       },
       code: [
-        "int counter = 0;                  // współdzielony (shared)",
+        "@@s1@@ counter = 0;               // współdzielony (oba wątki mają dostęp)",
         "",
-        `// każdy z ${threads} wątków, w pętli (each of ${threads} threads, in a loop):`,
-        "counter = counter + 1;            // odczyt → dodanie → zapis",
+        `// każdy z ${threads} wątków, w pętli:`,
+        "@@s2@@                            // inkrementacja",
       ].join("\n"),
       answer: {
-        kind: "single",
-        options: [
-          opt(
-            "atomic",
-            "std::atomic<int> i inkrementacja przez fetch_add(1)",
-            "std::atomic<int> with the increment done as fetch_add(1)",
-          ),
-          opt(
-            "mutex",
-            "std::mutex blokowany przed i po inkrementacji",
-            "A std::mutex locked before and after the increment",
-          ),
-          opt(
-            "volatile",
-            "Ogłoszenie licznika jako volatile",
-            "Declaring the counter as volatile",
-          ),
-          opt(
-            "none",
-            "Bez zmian — zapis do int jest z definicji atomowy",
-            "No change — a write to an int is atomic by definition",
-          ),
+        kind: "slots",
+        tokens: [
+          opt("atomic-decl", "std::atomic<int>", "std::atomic<int>"),
+          opt("int-decl", "int", "int"),
+          opt("volatile-decl", "volatile int", "volatile int"),
+          opt("fetch-add", "counter.fetch_add(1);", "counter.fetch_add(1);"),
+          opt("plain-inc", "counter = counter + 1;", "counter = counter + 1;"),
+          opt("cpp-inc", "counter++;", "counter++;"),
         ],
-        correctId: "atomic",
+        slots: [
+          { id: "s1", correctTokenId: "atomic-decl" },
+          { id: "s2", correctTokenId: "fetch-add" },
+        ],
       },
       explanation: {
         pl: "Inkrementacja to trzy kroki (odczyt, dodanie, zapis), więc dwa wątki mogą zgubić przyrost. std::atomic z fetch_add wykonuje to jako jedną operację atomową i jest do tego najlżejszym narzędziem. Mutex też naprawia kod, ale jest cięższy, gdy nie ma innego niezmiennika do chronienia; volatile nie daje atomowości; zapis do int nie jest atomowy na poziomie języka.",
@@ -255,9 +238,9 @@ const ownershipBasicJunior: ThreadsVariant = {
         qPl: "Funkcja tworzy nowy obiekt Session i oddaje go wywołującemu, który jako jedyny nim zarządza i go niszczy. Jaki typ najlepiej wyraża własność i przekazanie?",
         qEn: "A function creates a new Session object and hands it to the caller, who is the sole owner and destroys it. Which type best expresses ownership and transfer?",
         code: [
-          "Session* makeSession() {",
-          "    return new Session();   // wywołujący przejmuje",
-          "}                           // i niszczy obiekt",
+          "// funkcja tworzy Session i oddaje go wywołującemu — jedyny właściciel:",
+          "@@s1@@ owner = makeSession();",
+          "use(*owner);                 // nikt inny nie współdzieli",
         ].join("\n"),
         correct: "unique",
         whyPl: "Jedna własność z wyraźnym przeniesieniem: unique_ptr. shared_ptr byłby niepotrzebny (blok kontrolny, licznik), referencja nie wyraża własności, a kopia zmieniałaby semantykę.",
@@ -267,8 +250,9 @@ const ownershipBasicJunior: ThreadsVariant = {
         qPl: "Dwa komponenty jednocześnie korzystają z jednego obiektu Session i żaden nie wie, kiedy drugi skończy. Który typ najlepiej wyraża tę sytuację?",
         qEn: "Two components use one Session object at the same time and neither knows when the other is done. Which type best expresses this situation?",
         code: [
-          "// komponent 1 i komponent 2 mają swój wskaźnik",
-          "// na Session i używają go niezależnie",
+          "// komponent 1 i komponent 2 używają Session jednocześnie:",
+          "@@s1@@ component = getSharedSession();",
+          "use(*component);             // nikt nie wie, kiedy drugi skończy",
         ].join("\n"),
         correct: "shared",
         whyPl: "Właścicieli jest kilku i nikt nie wie, kiedy inni skończą — shared_ptr: obiekt żyje tak długo, jakikolwiek właściciel go trzyma, a ostatnie zwolnienie niszczy obiekt. unique_ptr nie daje współdzielenia, a referencja wisiałaby po zniszczeniu obiektu.",
@@ -278,7 +262,8 @@ const ownershipBasicJunior: ThreadsVariant = {
         qPl: "Funkcja logująca jedynie ODCZYTUJE dane z obiektu Session; wywołujący trzyma obiekt przez cały czas jej działania. Jak przekazać obiekt?",
         qEn: "A logging function only READS data from the Session object; the caller keeps the object alive for the whole call. How should the object be passed?",
         code: [
-          "void logSession(???) {",
+          "// funkcja logująca tylko ODCZYTUJE Session; wywołujący trzyma obiekt:",
+          "void logSession(@@s1@@ session) {",
           "    print(session.getStatus());   // tylko odczyt",
           "}",
         ].join("\n"),
@@ -296,30 +281,14 @@ const ownershipBasicJunior: ThreadsVariant = {
       question: { pl: s.qPl, en: s.qEn },
       code: s.code,
       answer: {
-        kind: "single",
-        options: [
-          opt(
-            "unique",
-            "std::unique_ptr<Session> — własność przechodzi do odbiorcy",
-            "std::unique_ptr<Session> — ownership moves to the receiver",
-          ),
-          opt(
-            "shared",
-            "std::shared_ptr<Session> — wspólna własność",
-            "std::shared_ptr<Session> — shared ownership",
-          ),
-          opt(
-            "ref",
-            "Zwykła referencja (Session&) — tylko dostęp, bez własności",
-            "A plain reference (Session&) — access only, no ownership",
-          ),
-          opt(
-            "value",
-            "Przekazanie przez wartość (kopia obiektu)",
-            "Passing by value (a copy of the object)",
-          ),
+        kind: "slots",
+        tokens: [
+          opt("unique", "std::unique_ptr<Session>", "std::unique_ptr<Session>"),
+          opt("shared", "std::shared_ptr<Session>", "std::shared_ptr<Session>"),
+          opt("ref", "const Session&", "const Session&"),
+          opt("value", "Session", "Session"),
         ],
-        correctId: s.correct,
+        slots: [{ id: "s1", correctTokenId: s.correct }],
       },
       explanation: { pl: s.whyPl, en: s.whyEn },
     };
@@ -344,12 +313,13 @@ const trapLocalJunior: ThreadsVariant = {
       level: "junior",
       constraint: "no shared state",
       question: {
-        pl: "Dwa wątki uruchamiają worker równocześnie. Czy ten kod wymaga mutexa?",
-        en: "Two threads run worker at the same time. Does this code require a mutex?",
+        pl: "Dwa wątki uruchamiają worker równocześnie. Wstaw w workerze właściwą decyzję synchronizacyjną: blokadę czy jej brak.",
+        en: "Two threads run worker at the same time. Place the right synchronization decision in the worker: a lock, or its absence.",
       },
       code: [
         "std::vector<int> worker(int id) {",
         "    std::vector<int> data;                 // tworzony w funkcji",
+        "    @@s1@@",
         "    for (int i = 0; i < " + n + "; ++i)",
         "        data.push_back(i + id);",
         "    return data;                           // kopia do wywołującego",
@@ -358,30 +328,19 @@ const trapLocalJunior: ThreadsVariant = {
         "// wątek 1: auto a = worker(1);   wątek 2: auto b = worker(2);",
       ].join("\n"),
       answer: {
-        kind: "single",
-        options: [
+        kind: "slots",
+        tokens: [
           opt(
-            "no",
-            "Nie — data jest zmienną lokalną każdego wywołania; nic nie jest współdzielone",
-            "No — data is a local variable of each invocation; nothing is shared",
+            "none",
+            "// bez blokady — data jest lokalna każdego wywołania",
+            "// no lock — data is local to each call",
           ),
-          opt(
-            "yes-vector",
-            "Tak — vector nie jest thread-safe, więc każda operacja potrzebuje blokady",
-            "Yes — a vector is not thread-safe, so every operation needs a lock",
-          ),
-          opt(
-            "yes-threads",
-            "Tak — funkcja jest wywoływana z dwóch wątków, więc cały jej stan jest współdzielony",
-            "Yes — the function is called from two threads, so all of its state is shared",
-          ),
-          opt(
-            "maybe",
-            "Nie da się powiedzieć bez znajomości kompilatora i schedulera",
-            "Impossible to say without knowing the compiler and the scheduler",
-          ),
+          opt("lock", "std::lock_guard lk(mtx);", "std::lock_guard lk(mtx);"),
+          opt("mutex-decl", "std::mutex mtx;", "std::mutex mtx;"),
         ],
-        correctId: "no",
+        slots: [
+          { id: "s1", correctTokenId: "none" },
+        ],
       },
       explanation: {
         pl: "Thread-safety dotyczy STANU współdzielonego, nie liczby wątków. data żyje na stosie każdego wywołania; zwracana kopia trafia do lokalnej zmiennej wątku. Skąd nie ma współdzielenia — nie ma wyścigu, a mutex byłby zbędny. Pułapka: dwa wątki nie oznaczają jeszcze współdzielonych danych.",
@@ -415,64 +374,47 @@ const lockGuardTransferMid: ThreadsVariant = {
       constraint: "RAII + early return",
       question: {
         pl: isAccounts
-          ? "Transfer ma dwa problemy: przy wczesnym return mutex z konta from zostaje zablokowany, a dwa wątki wołające transfer w przeciwnych kierunkach blokują w odwrotnej kolejności. Która poprawka rozwiązuje oba problemy naraz?"
-          : "Operacja ma dwa problemy: przy wczesnym return mutex z urządzenia from zostaje zablokowany, a dwa wątki wołające operację w przeciwnych kierunkach blokują w odwrotnej kolejności. Która poprawka rozwiązuje oba problemy naraz?",
+          ? "Przy wczesnym return ręczne zwolnienie mutexu z konta from zostaje pominięte. Uzupełnij funkcję, wstawiając strażniki (lock_guard), które zwolnią blokadę także przy wczesnym return — i pamiętaj o kolejności blokowania przy dwóch wątkach."
+          : "Przy wczesnym return ręczne zwolnienie mutexu z urządzenia from zostaje pominięte. Uzupełnij operację, wstawiając strażniki (lock_guard), które zwolnią blokadę także przy wczesnym return — i pamiętaj o kolejności blokowania przy dwóch wątkach.",
         en: isAccounts
-          ? "The transfer has two problems: an early return leaves the from account's mutex locked, and two threads calling transfer in opposite directions lock in reverse order. Which fix solves BOTH problems?"
-          : "The operation has two problems: an early return leaves the from device's mutex locked, and two threads calling it in opposite directions lock in reverse order. Which fix solves BOTH problems?",
+          ? "An early return skips the manual release of the from account's mutex. Complete the function by placing guards (lock_guard) that release the lock even on early return — and remember the lock order with two threads."
+          : "An early return skips the manual release of the from device's mutex. Complete the operation by placing guards (lock_guard) that release the lock even on early return — and remember the lock order with two threads.",
       },
       code: isAccounts
         ? [
             "void transfer(Account& from, Account& to, int amount) {",
-            "    from.mtx.lock();",
+            "    @@s1@@",
             "    if (from.balance < amount)",
-            "        return;                     // wczesny return!",
-            "    to.mtx.lock();",
+            "        return;                     // wczesny return — strażnik zwalnia automatycznie",
+            "    @@s2@@",
             "    from.balance -= amount;",
             "    to.balance   += amount;",
-            "    to.mtx.unlock();",
-            "    from.mtx.unlock();",
             "}",
             "// wątek 1: transfer(a, b, x);   wątek 2: transfer(b, a, y);",
           ].join("\n")
         : [
             "void move(Device& from, Device& to, int amount) {",
-            "    from.mtx.lock();",
+            "    @@s1@@",
             "    if (from.stock < amount)",
-            "        return;                     // wczesny return!",
-            "    to.mtx.lock();",
+            "        return;                     // wczesny return — strażnik zwalnia automatycznie",
+            "    @@s2@@",
             "    from.stock -= amount;",
             "    to.stock   += amount;",
-            "    to.mtx.unlock();",
-            "    from.mtx.unlock();",
             "}",
             "// wątek 1: move(a, b, x);   wątek 2: move(b, a, y);",
           ].join("\n"),
       answer: {
-        kind: "single",
-        options: [
-          opt(
-            "guard-order",
-            "lock_guard dla obu mutexów + zawsze ten sam globalny porządek blokowania (np. po id)",
-            "lock_guard for both mutexes + always the same global lock order (e.g. by id)",
-          ),
-          opt(
-            "manual-fix",
-            "Zostawić ręczne lock/unlock i dodać unlock przed wczesnym return",
-            "Keep manual lock/unlock and add an unlock before the early return",
-          ),
-          opt(
-            "atomic-to",
-            "Zastąpić mutex drugiego zasobu atomikiem — wtedy drugi mutex niepotrzebny",
-            "Replace the second resource's mutex with an atomic — then the second mutex is unnecessary",
-          ),
-          opt(
-            "guard-one",
-            "lock_guard tylko dla from.mtx; to.mtx ręcznie",
-            "lock_guard only for from.mtx; to.mtx manually",
-          ),
+        kind: "slots",
+        tokens: [
+          opt("guard-from", "std::lock_guard lkFrom(from.mtx);", "std::lock_guard lkFrom(from.mtx);"),
+          opt("guard-to", "std::lock_guard lkTo(to.mtx);", "std::lock_guard lkTo(to.mtx);"),
+          opt("manual-from", "from.mtx.lock();", "from.mtx.lock();"),
+          opt("manual-to", "to.mtx.lock();", "to.mtx.lock();"),
         ],
-        correctId: "guard-order",
+        slots: [
+          { id: "s1", correctTokenId: "guard-from" },
+          { id: "s2", correctTokenId: "guard-to" },
+        ],
       },
       explanation: {
         pl: "lock_guard (RAII) zwalnia blokadę przy wyjściu ze scope — też przy wczesnym return i wyjątku, więc nie da się o niej zapomnieć. Ale sam RAII nie łamie deadlocka: dwa wątki w odwrotnej kolejności i tak się zakleszczą. Potrzeba obu poprawek: lock_guard + jeden globalny porządek blokowania. Atomik nie chroni pary pól jednego obiektu, a mieszanie guardów nie rozwiązuje żadnego z problemów w całości.",
@@ -503,8 +445,8 @@ const ownershipWeakMid: ThreadsVariant = {
       constraint: "weak_ptr",
       question: {
         pl: isSessions
-          ? "Cache włada sesjami (shared_ptr w mapie); wątek tła chce użyć sesji, jeśli nadal żyje, ale nie może przedłużyć jej życia. Jaki typ wpisać w miejsce puste, żeby .lock() działał bezpiecznie?"
-          : "Pula włada połączeniami (shared_ptr w mapie); wątek tła chce użyć połączenia, jeśli nadal żyje, ale nie może przedłużyć jego życia. Jaki typ wpisać w miejsce puste, żeby .lock() działał bezpiecznie?",
+          ? "Cache włada sesjami (shared_ptr w mapie); wątek tła chce użyć sesji, jeśli nadal żyje, ale nie może przedłużyć jej życia. Jaki typ wstawić w miejsce puste, żeby .lock() działał bezpiecznie?"
+          : "Pula włada połączeniami (shared_ptr w mapie); wątek tła chce użyć połączenia, jeśli nadal żyje, ale nie może przedłużyć jego życia. Jaki typ wstawić w miejsce puste, żeby .lock() działał bezpiecznie?",
         en: isSessions
           ? "The cache owns sessions (shared_ptr in a map); a background thread wants to use a session if it is still alive, but must not extend its life. Which type goes in the blank slot so .lock() works safely?"
           : "The pool owns connections (shared_ptr in a map); a background thread wants to use a connection if it is still alive, but must not extend its life. Which type goes in the blank slot so .lock() works safely?",
@@ -514,24 +456,22 @@ const ownershipWeakMid: ThreadsVariant = {
         `std::unordered_map<int, std::shared_ptr<${ty}>> cache;`,
         "",
         "// wątek tła (obiekt może zniknąć z cache w każdej chwili):",
-        `std::______ slot = ...;            // wybierz typ`,
+        `@@s1@@ slot = ...;                 // przeciągnij typ`,
         "if (auto s = slot.lock()) {",
         "    s->ping();                     // bezpiecznie: s trzyma obiekt",
         "}",
       ].join("\n"),
       answer: {
-        kind: "single",
-        options: [
+        kind: "slots",
+        tokens: [
           opt("weak", `std::weak_ptr<${ty}>`, `std::weak_ptr<${ty}>`),
           opt("shared", `std::shared_ptr<${ty}>`, `std::shared_ptr<${ty}>`),
           opt("unique", `std::unique_ptr<${ty}>`, `std::unique_ptr<${ty}>`),
-          opt(
-            "raw",
-            `Goły wskaźnik (${ty}*) — surowy dostęp bez własności`,
-            `A raw pointer (${ty}*) — bare access without ownership`,
-          ),
+          opt("raw", `${ty}*`, `${ty}*`),
         ],
-        correctId: "weak",
+        slots: [
+          { id: "s1", correctTokenId: "weak" },
+        ],
       },
       explanation: {
         pl: "weak_ptr to obserwator bez własności: .lock() promuje go do shared_ptr tylko, jeśli obiekt jeszcze żyje (inak zwraca pusty). shared_ptr w wątku tła przedłużyłby życie obiektu — cache nie mógłby go nigdy wyrzucić. unique_ptr nie współdzieli własności i nie ma .lock(). Goły wskaźnik wisi po wyrzuceniu obiektu z cache.",
@@ -559,31 +499,32 @@ const semaphorePoolMid: ThreadsVariant = {
       level: "mid",
       constraint: "semaphore",
       question: {
-        pl: `Urządzenie pozwala na ${permits} równoległe operacje; nadmiar ma czekać w kolejce. Jaki prymityw najnaturalniej wyraża ten limit?`,
-        en: `A device allows ${permits} concurrent operations; the rest should wait in line. Which primitive most naturally expresses this limit?`,
+        pl: `Urządzenie pozwala na ${permits} równoległe operacje; nadmiar ma czekać w kolejce. Uzupełnij operację: wstaw wywołania semaforu, które ograniczą równoległość.`,
+        en: `A device allows ${permits} concurrent operations; the rest should wait in line. Complete the operation: place the semaphore calls that limit concurrency.`,
       },
-      code: null,
+      code: [
+        "// prymityw dany (semafor liczący):",
+        `std::counting_semaphore sem(${permits});   // ${permits} zezwoleń`,
+        "",
+        "void work() {",
+        "    @@s1@@                   // ogranicz równoległość i wejdź",
+        "    operateDevice();",
+        "    @@s2@@                   // wyjdź z sekcji",
+        "}",
+      ].join("\n"),
       answer: {
-        kind: "single",
-        options: [
-          opt(
-            "semaphore",
-            `counting_semaphore z ${permits} zezwoleniami (acquire przed operacją, release po)`,
-            `A counting_semaphore with ${permits} permits (acquire before the operation, release after)`,
-          ),
-          opt("mutex", "Pojedynczy mutex", "A single mutex"),
-          opt(
-            "atomic",
-            "Licznik atomowy sprawdzany przed operacją",
-            "An atomic counter checked before the operation",
-          ),
-          opt(
-            "busywait",
-            "Pętla odpytująca stan urządzenia",
-            "A loop polling the device state",
-          ),
+        kind: "slots",
+        tokens: [
+          opt("sem-acquire", "sem.acquire();", "sem.acquire();"),
+          opt("sem-release", "sem.release();", "sem.release();"),
+          opt("mutex-lock", "mtx.lock();", "mtx.lock();"),
+          opt("mutex-unlock", "mtx.unlock();", "mtx.unlock();"),
+          opt("nothing", "// (bez synchronizacji)", "// (no synchronization)"),
         ],
-        correctId: "semaphore",
+        slots: [
+          { id: "s1", correctTokenId: "sem-acquire" },
+          { id: "s2", correctTokenId: "sem-release" },
+        ],
       },
       explanation: {
         pl: `Semafor liczący z ${permits} zezwoleniami przepuszcza dokładnie ${permits} wątków; inne blokują się w acquire, aż ktoś zwolni zezwolenie. Mutex to limit 1. Sam licznik atomowy tylko LICZY — nie blokuje nadmiaru. Pętla odpytująca spala CPU i nie daje gwarancji kolejki.`,
@@ -634,34 +575,24 @@ const mixRegistryMid: ThreadsVariant = {
           : "registry[id] = std::make_shared<File>(path);",
         "",
         "// wątek 2 (używa):",
-        `std::shared_ptr<${ty}> ??? = ...;`,
+        "@@s1@@",
+        `std::shared_ptr<${ty}> conn = registry[id];   // kopia pod blokadą`,
         useCode,
       ].join("\n"),
       answer: {
-        kind: "single",
-        options: [
+        kind: "slots",
+        tokens: [
+          opt("lock", "std::lock_guard lk(mtx);", "std::lock_guard lk(mtx);"),
+          opt("nolock", "// (odczyt bez blokady)", "// (read without a lock)"),
           opt(
-            "copy-under-lock",
-            "Założyć lock_guard, skopiować shared_ptr z mapy, zwolnić blokadę i dopiero potem użyć obiektu",
-            "Take a lock_guard, copy the shared_ptr out of the map, release the lock, and only then use the object",
-          ),
-          opt(
-            "no-lock",
-            "Odczytać z mapy bez blokady — odczyt mapy jest z definicji bezpieczny",
-            "Read from the map without a lock — a map read is safe by definition",
-          ),
-          opt(
-            "hold-lock",
-            "Trzymać lock_guard przez cały czas operacji na obiekcie",
-            "Keep the lock_guard for the whole operation on the object",
-          ),
-          opt(
-            "raw-ptr",
-            `Wziąć goły wskaźnik ${ty}* z mapy i używać go`,
-            `Take a raw ${ty}* from the map and use it`,
+            "atomic-idx",
+            "// (atomowy licznik zamiast mutexa)",
+            "// (atomic counter instead of a mutex)",
           ),
         ],
-        correctId: "copy-under-lock",
+        slots: [
+          { id: "s1", correctTokenId: "lock" },
+        ],
       },
       explanation: {
         pl: "Kopia shared_ptr pod blokadą przenosi własność na wątek 2: obiekt dożyje, dopóki wątek 2 go trzyma, nawet jeśli rejestr go skasuje — a mutex jest zablokowany tylko na czas operacji na mapie. Odczyt bez blokady wchodzi w wyścig z równoległym zapisem. Trzymanie mutexu na czas operacji na obiekcie blokuje cały rejestr na czas I/O. Goły wskaźnik wisi, gdy rejestr usunie obiekt.",
@@ -687,42 +618,36 @@ const trapReadonlyMid: ThreadsVariant = {
     level: "mid",
     constraint: "read-only",
     question: {
-      pl: "Kontenery są wczytywane PRZED startem wątków; wątki tylko ich używają. Czy potrzebny jest mutex chroniący config?",
-      en: "The containers are loaded BEFORE the threads start; the threads only use them. Is a mutex protecting the config needed?",
+      pl: "Kontenery są wczytywane PRZED startem wątków; wątki tylko ich używają. Wstaw w pętlę właściwą decyzję synchronizacyjną: blokadę czy jej brak.",
+      en: "The containers are loaded BEFORE the threads start; the threads only use them. Place the right synchronization decision in the loop: a lock, or its absence.",
     },
     code: [
       "std::vector<Config> configs = loadConfigs();   // przed startem wątków",
       "",
       "// wątki (równocześnie):",
+      "@@s1@@",
       "for (const auto& c : configs) {",
       "    use(c);                    // tylko odczyt, zero zapisów",
       "}",
     ].join("\n"),
     answer: {
-      kind: "single",
-      options: [
+      kind: "slots",
+      tokens: [
         opt(
-          "no",
-          "Nie — po starcie nikt nie pisze; jednoczesne ODCZYTY stabilnych danych są bezpieczne",
-          "No — nobody writes after startup; concurrent READS of stable data are safe",
+          "none",
+          "// bez blokady — tylko odczyt stabilnych danych",
+          "// no lock — read-only on stable data",
         ),
+        opt("lock", "std::lock_guard lk(mtx);", "std::lock_guard lk(mtx);"),
         opt(
-          "yes-vector",
-          "Tak — vector nie jest thread-safe, więc każda operacja potrzebuje mutexa",
-          "Yes — a vector is not thread-safe, so every operation needs a mutex",
-        ),
-        opt(
-          "yes-atomic",
-          "Tak — każdy odczyt pola musi być atomowy",
-          "Yes — every field read must be atomic",
-        ),
-        opt(
-          "two-mutexes",
-          "Tak — i jeden mutex na wszystkie wątki to za mało",
-          "Yes — and one mutex for all threads is not enough",
+          "shared-lock",
+          "std::shared_lock lk(smtx);",
+          "std::shared_lock lk(smtx);",
         ),
       ],
-      correctId: "no",
+      slots: [
+        { id: "s1", correctTokenId: "none" },
+      ],
     },
     explanation: {
       pl: "Wyścig danych wymaga co najmniej JEDNEGO zapisu równolegle z odczytem. Tu: zapisy zakończyły się przed startem wątków (happens-before przez utworzenie wątków), więc równoległe odczyty są bezpieczne — mutex byłby zbędny. Pułapka: dane SĄ współdzielone, ale brak zapisu = brak wyścigu. Gdyby któryś wątek dopisał element — ocena odwraca się.",
@@ -757,46 +682,35 @@ const mixTransferSenior: ThreadsVariant = {
       level: "senior",
       constraint: "mutex + shared_ptr + atomic",
       question: {
-        pl: `Dwa wątki robią przelew (${amounts[0]}/${amounts[1]}) w przeciwnych kierunkach. Który kompletny schemat (blokady + wskaźniki + licznik) jest poprawny?`,
-        en: `Two threads transfer (${amounts[0]}/${amounts[1]}) in opposite directions. Which complete scheme (locks + pointers + counter) is correct?`,
+        pl: `Wiele wątków dopisuje do historii kont i licznika transferów (np. przy przelewach ${amounts[0]} i ${amounts[1]}). Uzupełnij synchronizację: chroń historię i inkrementuj licznik z minimalnym kosztem.`,
+        en: `Many threads append to account histories and the transfer counter (e.g. during transfers of ${amounts[0]} and ${amounts[1]}). Complete the synchronization: protect the history and increment the counter at minimal cost.`,
       },
       code: [
         "struct Account {",
         "    std::mutex mtx;",
-        "    int balance = 0;",
-        "    std::shared_ptr<History> history;   // historia KAŻDEGO konta",
+        "    std::shared_ptr<History> history;   // współdzielona, zmienna historia",
         "};",
         "std::atomic<int> transfers{0};",
         "",
-        "// transfer(a, b, x) i transfer(b, a, y) równocześnie:",
-        "// blokady, przeniesienie salda, dopisanie do historii,",
-        "// inkrementacja licznika transferów",
+        "// Uzupełnij synchronizację rekordowania transferu:",
+        "void record(Account& acc, const Entry& e) {",
+        "    @@s1@@",
+        "    acc.history->append(e);",
+        "    @@s2@@",
+        "}",
       ].join("\n"),
       answer: {
-        kind: "single",
-        options: [
-          opt(
-            "full-ok",
-            "Spójny porządek blokad (np. po id konta); historia konta dopisywana tylko pod jego mutexem; transfers.fetch_add(1)",
-            "Consistent lock order (e.g. by account id); an account's history appended only under its mutex; transfers.fetch_add(1)",
-          ),
-          opt(
-            "natural-order",
-            "Każdy wątek blokuje najpierw własne konto (naturalna kolejność); historia bez blokady; licznik jako zwykły int",
-            "Each thread locks its own account first (natural order); history without a lock; the counter as a plain int",
-          ),
-          opt(
-            "balance-only",
-            "Jeden mutex na salda; historia i licznik bez synchronizacji",
-            "One mutex for balances; history and counter unsynchronized",
-          ),
-          opt(
-            "wrong-types",
-            "lock_guard dla kont; historia jako unique_ptr; licznik jako volatile int",
-            "lock_guard for accounts; history as unique_ptr; counter as volatile int",
-          ),
+        kind: "slots",
+        tokens: [
+          opt("lock", "std::lock_guard lk(acc.mtx);", "std::lock_guard lk(acc.mtx);"),
+          opt("nolock", "// (bez blokady)", "// (no lock)"),
+          opt("fetch-add", "transfers.fetch_add(1);", "transfers.fetch_add(1);"),
+          opt("plain-inc", "transfers++;", "transfers++;"),
         ],
-        correctId: "full-ok",
+        slots: [
+          { id: "s1", correctTokenId: "lock" },
+          { id: "s2", correctTokenId: "fetch-add" },
+        ],
       },
       explanation: {
         pl: "Trzy osobne problemy w jednym fragmencie: (1) deadlock — potrzebny jednolity globalny porządek blokad; (2) historia to współdzielony, zmienny stan — dopis musi być pod mutexem danego konta (lock_guard konta chroni też jego historię); (3) licznik statystyk — atomic z fetch_add. unique_ptr dla historii niszczy współdzielenie, volatile nie daje atomowości inkrementacji, a naturalna kolejność to prosta droga do deadlocka.",
@@ -816,13 +730,13 @@ const deadlockCraftSenior: ThreadsVariant = {
   archetype: "lock-placement",
   domain: "craft",
   level: "senior",
-  constraint: "drag & drop",
+  constraint: "lock order",
   paramSpace: 1,
   build: () => ({
     archetype: "lock-placement",
     domain: "craft",
     level: "senior",
-    constraint: "drag & drop",
+    constraint: "lock order",
     question: {
       pl: "Wątek 1 jest gotowy: blokuje a, potem b. Uzupełnij wątek 2 — wstaw dwie blokady tak, żeby kod się zakleszczył (deadlock).",
       en: "Thread 1 is done: it locks a, then b. Complete thread 2 — place the two locks so the code deadlocks.",
@@ -876,42 +790,28 @@ const ownershipGraphSenior: ThreadsVariant = {
     level: "senior",
     constraint: "cycle + mutex",
     question: {
-      pl: "Graf jest modyfikowany przez wiele wątków (dodawanie/usuwanie krawędzi) i nie może wyciekać po usunięciu węzła. Jak zmodyfikować własność, żeby nie było wycieku ani wyścigu?",
-      en: "The graph is modified by many threads (adding/removing edges) and must not leak after a node is removed. How should ownership be modeled to avoid both a leak and a race?",
+      pl: "Graf jest modyfikowany przez wiele wątków i nie może wyciekać po usunięciu węzła. Wstaw typ referencji parent, żeby nie powstał cykl referencyjny.",
+      en: "The graph is modified by many threads and must not leak after a node is removed. Place the type of the parent reference so no reference cycle is created.",
     },
     code: [
       "struct Node {",
       "    int id;",
       "    std::vector<std::shared_ptr<Node>> children;  // rodzic → dzieci",
-      "    Node* parent;                                  // dziecko → rodzic ???",
+      "    @@s1@@ parent;                                  // dziecko → rodzic (bez cyklu)",
       "};",
       "std::mutex mtx;   // chroni strukturę grafu",
     ].join("\n"),
     answer: {
-      kind: "single",
-      options: [
-        opt(
-          "weak-parent",
-          "children jako shared_ptr (rodzic włada dziećmi), parent jako weak_ptr (bez własności), zmiany struktury pod mtx",
-          "children as shared_ptr (parent owns children), parent as weak_ptr (non-owning), structural changes under mtx",
-        ),
-        opt(
-          "shared-both",
-          "Oba kierunki jako shared_ptr",
-          "Both directions as shared_ptr",
-        ),
-        opt(
-          "raw-both",
-          "Oba kierunki jako gołe wskaźniki, bez mutexa",
-          "Both directions as raw pointers, without a mutex",
-        ),
-        opt(
-          "weak-children",
-          "children jako weak_ptr, parent jako shared_ptr",
-          "children as weak_ptr, parent as shared_ptr",
-        ),
+      kind: "slots",
+      tokens: [
+        opt("weak", "std::weak_ptr<Node>", "std::weak_ptr<Node>"),
+        opt("shared", "std::shared_ptr<Node>", "std::shared_ptr<Node>"),
+        opt("raw", "Node*", "Node*"),
+        opt("ref", "Node&", "Node&"),
       ],
-      correctId: "weak-parent",
+      slots: [
+        { id: "s1", correctTokenId: "weak" },
+      ],
     },
     explanation: {
       pl: "Własność płynie w dół: rodzic włada dziećmi (shared_ptr, a w drzewie można nawet unique_ptr), więc usunięcie rodzica niszczy dzieci. Referencja w górę musi być BEZ własności — shared_ptr w obie strony to cykl referencyjny: liczniki nigdy nie dojdą do zera i pamięć wycieknie. weak_ptr tego cyklu nie tworzy. Wiele wątków zmieniających strukturę wymaga jeszcze mutexa — bez niego dwie równoległe modyfikacje vectora children to wyścig. Odwrócenie własności (parent jako shared_ptr w dziecku) utrzymywałoby rodziców przy życiu i zostawiało sierotki po usunięciu węzła.",
@@ -936,15 +836,20 @@ const trapShallowSenior: ThreadsVariant = {
     level: "senior",
     constraint: "shared state behind objects",
     question: {
-      pl: "Dwa różne obiekty Worker, każdy we własnym wątku. Czy ten kod wymaga mutexa chroniącego bufor?",
-      en: "Two different Worker objects, each in its own thread. Does this code need a mutex protecting the buffer?",
+      pl: "Dwa różne obiekty Worker, każdy we własnym wątku. Wstaw w run() właściwą decyzję synchronizacyjną: blokadę czy jej brak.",
+      en: "Two different Worker objects, each in its own thread. Place the right synchronization decision in run(): a lock, or its absence.",
     },
     code: [
+      "std::mutex mtx;                      // współdzielony przez oba Workery",
+      "",
       "class Worker {",
       "    std::vector<int>& data;          // REFERENCJA do zewnętrznego bufora",
       "public:",
       "    Worker(std::vector<int>& d) : data(d) {}",
-      "    void run() { data.push_back(42); }",
+      "    void run() {",
+      "        @@s1@@",
+      "        data.push_back(42);",
+      "    }",
       "};",
       "",
       "std::vector<int> shared;",
@@ -952,30 +857,19 @@ const trapShallowSenior: ThreadsVariant = {
       "// wątek 1: w1.run();   wątek 2: w2.run();   (równocześnie)",
     ].join("\n"),
     answer: {
-      kind: "single",
-      options: [
+      kind: "slots",
+      tokens: [
+        opt("lock", "std::lock_guard lk(mtx);", "std::lock_guard lk(mtx);"),
         opt(
-          "yes",
-          "Tak — obie referencje wskazują TEN SAM vector; dwa obiekty to nie dwa stany",
-          "Yes — both references point at the SAME vector; two objects are not two states",
+          "none",
+          "// (bez blokady — Worker ma własny obiekt)",
+          "// (no lock — Worker is its own object)",
         ),
-        opt(
-          "no",
-          "Nie — każdy wątek ma własny obiekt Worker, więc stany są rozdzielone",
-          "No — each thread has its own Worker object, so the states are separate",
-        ),
-        opt(
-          "atomic-push",
-          "Nie — push_back do vectora jest operacją atomową",
-          "No — push_back on a vector is an atomic operation",
-        ),
-        opt(
-          "capacity",
-          "Tak, ale tylko jeśli vector przekroczy swoją pojemność (capacity)",
-          "Yes, but only if the vector exceeds its capacity",
-        ),
+        opt("atomic-flag", "std::atomic<int> flag;", "std::atomic<int> flag;"),
       ],
-      correctId: "yes",
+      slots: [
+        { id: "s1", correctTokenId: "lock" },
+      ],
     },
     explanation: {
       pl: "Obiekty są różne, ale STAN jest współdzielony przez referencję — oba run() piszą do tego samego vectora. Thread-safety opisuje stan, nie liczbę obiektów. Pułapka: dwie „osobne” obiekty udają niezależność, a współdzielą bufor. Mutex (albo spójna kolejność zapisów) jest tu obowiązkowy.",
@@ -997,13 +891,13 @@ const lockThreeSenior: ThreadsVariant = {
   archetype: "lock-placement",
   domain: "three",
   level: "senior",
-  constraint: "drag & drop",
+  constraint: "lock order",
   paramSpace: 1,
   build: () => ({
     archetype: "lock-placement",
     domain: "three",
     level: "senior",
-    constraint: "drag & drop",
+    constraint: "lock order",
     question: {
       pl: "Trzy zasoby (A, B, C), każdy z mutexem. Wątek 1 (gotowy) blokuje a, b, c: czyta A, aktualizuje B, dopisuje do C. Wątek 2: czyta C, aktualizuje B, dopisuje do A. Uzupełnij trzy blokady wątku 2 tak, żeby nie było deadlocka.",
       en: "Three resources (A, B, C), each with a mutex. Thread 1 (done) locks a, b, c: reads A, updates B, appends to C. Thread 2: reads C, updates B, appends to A. Place thread 2's three locks so no deadlock occurs.",
