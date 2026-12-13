@@ -1,8 +1,8 @@
 # Rekrutacja — plan prac
 
-> Status: **MVP domknięte — Fazy 1–5 gotowe (12.12.2026); korekta kategorii
-> „Wielowątkowość" 13.12.2026.** Dokument roboczy,
-> dopracowany po decyzjach z 12.12.2026 i 13.12.2026.
+> Status: **MVP domknięte — Fazy 1–5 gotowe (12.12.2026); dwie korekty
+> kategorii „Wielowątkowość" 13.12.2026 (zadania praktyczne + drag & drop).**
+> Dokument roboczy, dopracowany po decyzjach z 12.12.2026 i 13.12.2026.
 > Opis i założenia: [`README.md`](./README.md)
 
 ---
@@ -124,6 +124,53 @@
   **28 instance** (junior 11 + mid 10 + senior 7); łącznie 28 + 31 + 13
   = 72. Odpowiedzi single-select (schematy rozmieszczenia bloków jako
   zwięzłe opcje — jedna linia, render w `<span>`).
+  *(Korekta tego samego dnia: układanie blokad przerobione na drag & drop
+  zamiast wyboru ze schematów — patrz siódmy blok decyzji §0.)*
+
+### Decyzje z 13.12.2026 (siódmy blok — drag & drop: układanie blokad)
+
+- **Druga korekta Marka tego samego dnia:** zadania układania blokad to nie
+  test ABCD — kandydat wstawia operacje (drag & drop albo klik: token → pole)
+  we właściwe miejsca kodu; cel: „sprawdzić, czy ktoś w poprawne miejsca
+  wstawi drag and drop mutex lock".
+- **Schemat — czwarta gałąź `AnswerSpec` (`slots`):** `tokens` (pulka
+  operacji PL/EN, te same typy co `AnswerOption`) + `slots` (pola o id,
+  każde z `correctTokenId`); pola markowane `@@id@@` we fragmencie kodu
+  zadania. `AnswerSelection` rozszerzone o mapę slotId → tokenId;
+  `checkAnswer` wymaga wypełnienia WSZYSTKICH pól (inaczej `null` — jak
+  przy odpowiedzi tekstowej).
+- **Karta zadania:** pulka tokenów nad kodem; przeciąganie (HTML5 DnD)
+  oraz ścieżka klik-token → klik-pole (fallback dla dotyku); klik w
+  wypełnione pole je czyści; „Sprawdź" zablokowane, dopóki nie wypełniono
+  wszystkich pól.
+- **Ocena każdego pola:** po sprawdzeniu pola poprawne dostają stan
+  zielony, błędne czerwony + dopisek „powinno być: X" — kandydat widzi,
+  co i gdzie przepadło; wyjaśnienie zadania pokazuje się zawsze.
+- **Wzorzec „wątek 1 dany":** wątek pierwszy jest gotowy (jego porządek
+  blokowania wymusza rozwiązanie), kandydat uzupełnia wątek drugi. Gdyby
+  oba wątki były do uzupełnienia, istniałyby dwa spójne globalne porządki
+  (a→b lub b→a) i poprawne rozmieszczenie byłoby niejednoznaczne.
+- **Przerobione warianty (3 z puli lock-placement):**
+  J1 `threads.lock.transfer.junior` — przelew towaru X↔Y, 4 pola
+  (dwie blokady + dwa zwolnienia, zwolnienia w kolejności LIFO);
+  pułapka: lustrzany porządek wątku 2 = deadlock.
+  S2 `threads.deadlock.craft.senior` — uzupełnij blokady tak, żeby deadlock
+  POWSTAŁ (celowo zły przykład jako rozmieszczenie, nie jako wybór).
+  S5 `threads.lock.three.senior` — trzy zasoby, wątek 1 dany (a → b → c),
+  kandydat wstawia trzy blokady wątku 2; jedyna bezpieczna kolejność to
+  ta sama co wątku 1.
+- **Reszta puli zostaje przy wyborze** (single/multi/text) — drag & drop
+  dotyczy zadań układania blokad, nie całej kategorii (dobory własności,
+  pułapki i prymitywy synchronizacji dalej jako opcje).
+- **Testy:** `assertValidAnswer` obsługuje gałąź `slots` (≥2 tokeny, ≥1
+  pole, unikalne id pól, `correctTokenId` należy do puli tokenów); testy
+  jednostkowe `checkAnswer` dla slots (poprawne / pomylone / częściowe /
+  null / zły kształt); test spójności puli — każdy marker `@@id@@` musi
+  być obecny w kodzie zadania. Stan: 30/30.
+- **Weryfikacja w przeglądarce:** ścieżka poprawna — 4 pola, „Sprawdź"
+  zablokowany do wypełnienia, po sprawdzeniu „Poprawnie!" i wszystkie pola
+  w stanie poprawnym; ścieżka błędna — lustrzany porządek → „Niepoprawnie!"
+  i czerwone pola z „powinno być:".
 
 ## 1. Proponowana architektura
 
@@ -270,6 +317,9 @@ Wszystkie trzy oceniają się kliencko (wybór opcji / dopasowanie do wzorca) �
 8. ~~Korekta kategorii Wielowątkowość~~ — ✅ 13.12.2026: zadania praktyczne
    na kodzie C++ zamiast quizów teoretycznych (15 wariantów / 28 instance;
    szósty blok decyzji §0).
+9. ~~Korekta mechaniki układania blokad~~ — ✅ 13.12.2026: drag & drop
+   (tokeny w pola `@@id@@` w kodzie) zamiast wyboru ze schematów;
+   3 warianty przerobione na `slots` (siódmy blok decyzji §0).
 
 **MVP jest domknięte.** Kolejne kroki (opcjonalne, do decyzji Marka):
 
