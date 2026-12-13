@@ -1,7 +1,8 @@
 # Rekrutacja — plan prac
 
-> Status: **MVP domknięte — Fazy 1–5 gotowe (12.12.2026).** Dokument roboczy,
-> dopracowany po decyzjach z 12.12.2026.
+> Status: **MVP domknięte — Fazy 1–5 gotowe (12.12.2026); korekta kategorii
+> „Wielowątkowość" 13.12.2026.** Dokument roboczy,
+> dopracowany po decyzjach z 12.12.2026 i 13.12.2026.
 > Opis i założenia: [`README.md`](./README.md)
 
 ---
@@ -88,6 +89,42 @@
   (O(1)/O(log n)/O(n) plus mnożnik częstotliwości) — celowo pod kryterium Marka:
   „jak szybko reaguje algorytm i jak często poszczególne operacje się wykonują”.
 
+### Decyzje z 13.12.2026 (szósty blok — korekta kategorii „Wielowątkowość")
+
+- **Kategoria to zadania PRAKTYCZNE na kodzie (C++), nie quizy teoretyczne**
+  (korekta Marka 13.12: poprzednia pula — race-outcome, trace-order, DCL —
+  „nie jest tym, czego się spodziewałem"; zastąpiona, historia w git).
+- **Wzorzec zadania (przykład Marka):** fragment kodu, gdzie dwa wątki chcą
+  dostęp do różnych zasobów w różnych kolejnościach — zadaniem jest
+  poukładanie blokad (gdzie `a.lock()`/`a.unlock()`, gdzie `b.lock()`/
+  `b.unlock()`), żeby nie było deadlocka. Inny wzorzec: dobór sposobu
+  przekazywania obiektów — `shared_ptr` / `unique_ptr` / `weak_ptr` /
+  zwykła referencja — zależnie od tego, co się dzieje z obiektem.
+- **Reguły poziomów (decyzja Marka):**
+  - **junior:** osobno mutexy, osobno pamięć (atomic / smart pointery
+    BEZ weak_ptr) — jeden temat na zadanie, bez miksowania;
+  - **mid:** wszystkie smart pointery (z weak_ptr), mutexy/lock_guard/
+    atomic/semafory + zadanie mieszane (smart pointer + mutex);
+  - **senior:** wszystko wymieszane na raz — kilka tematów w jednym
+    fragmencie kodu, całość musi być poprawna.
+- **Pułapki:** pytania, które wyglądają jak współbieżność, a nią nie są
+  („nie trzeba się martwić, bo nie występuje — ale może się tak wydawać")
+  — na juniorze i midzie w stronę „bezpieczna"; na seniorze odwrotnie
+  (wygląda na bezpieczne, a stan jest współdzielony).
+- **Sterowanie mutexami vs `lock_guard`:** osobne zadanie na midzie
+  (RAII + wczesny return + spójny porządek blokowania).
+- **„Celem jest zły przykład":** zadanie, w którym kandydat ma wskazać,
+  jaka zmiana rozmieszczenia blokad WPROWADZA deadlock (rozpoznawanie
+  złego wzorca, nie tylko budowanie dobrego).
+- **Atomics i semafory w kodzie** — dobór prymitywu (atomic do licznika
+  bez niezmiennika; counting_semaphore do limitu N równoległych operacji).
+- **Pula:** 15 wariantów (po 5 na poziom; 6 archetypów łącznie):
+  lock-placement, critical-section, sync-primitive, ownership, trap, mix.
+  Pojemność:
+  **28 instance** (junior 11 + mid 10 + senior 7); łącznie 28 + 31 + 13
+  = 72. Odpowiedzi single-select (schematy rozmieszczenia bloków jako
+  zwięzłe opcje — jedna linia, render w `<span>`).
+
 ## 1. Proponowana architektura
 
 - **Frontend (rdzeń):** SPA w przeglądarce — generacja zadań, logika przejść poziomów, liczenie i wyświetlanie wyniku.
@@ -121,6 +158,8 @@ liczbową (`src/generator/threads.ts`), runner z antypowtórkami + licznik pojem
 (`src/components/TaskCard.tsx`). Pojemność: **31 rozłącznych instance** (15 wariantów × przestrzenie
 parametrów). Build + lint czysto; smoke test w przeglądarce (PL/EN, wszystkie poziomy, single/multi,
 antypowtórki; po drodze naprawiony batching React przy multi-select).
+*(Korekta 13.12: pula zastąpiona zadaniami praktycznymi na kodzie C++ — patrz szósty blok decyzji §0;
+nowa pojemność: 28 instance.)*
 
 **Faza 3 — Logika przejść poziomów** ✅ (12.12.2026)
 Bramki junior → mid → senior, podpoziomy z 3 zadań, liczenie rangi kategorii i wyświetlanie wyniku.
@@ -172,7 +211,7 @@ wynik ogólny z realnymi danymi, dark mode (emulacja CDP).
 - **Seedowanie:** deterministyczne na sesję, żeby wynik był powtarzalny w obrębie jednej sesji.
 - **Antypowtórze:** unikać powtórzeń tej samej kombinacji w sesji (historia / cooldown).
 - **Pojemność:** zliczyć kombinacje; cel: liczność ≫ oczekiwana liczba kandydatów.
-  Stan (po drugiej korekcie 12.12): threads 31 + containers 31 + ai-prompting 13 = 75 instance
+  Stan (po korekcie 13.12): threads 28 + containers 31 + ai-prompting 13 = 72 instance
   (licznik: `combinationCount()` w `src/generator/index.ts`, display w stopce
   kategorii). Pula rośnie przy dopracowywaniu wariantów.
 - **Działanie:** po stronie przeglądarki (bez Backendu), więc zgodne z „zero danych na serwerze".
@@ -228,10 +267,13 @@ Wszystkie trzy oceniają się kliencko (wybór opcji / dopasowanie do wzorca) �
 7. ~~Korekta kategorii Kontenery~~ — ✅ 12.12.2026: struktury danych zamiast
    Dockera; po drugiej korekcie: wyłącznie dobór kontenera do sytuacji
    (15 wariantów / 31 instance; piąty blok decyzji §0).
+8. ~~Korekta kategorii Wielowątkowość~~ — ✅ 13.12.2026: zadania praktyczne
+   na kodzie C++ zamiast quizów teoretycznych (15 wariantów / 28 instance;
+   szósty blok decyzji §0).
 
 **MVP jest domknięte.** Kolejne kroki (opcjonalne, do decyzji Marka):
 
-- powiększanie puli zadań (obecnie 71 instance; cel: ≫ liczba kandydatów),
+- powiększanie puli zadań (obecnie 72 instance; cel: ≫ liczba kandydatów),
 - deploy na hosting statyczny (gotowy build `dist/`),
 - nowe kategorie (rejestr: jeden wpis + tablica wariantów),
 - sędzia LLM dla Promptowanie AI (poza MVP, wymaga minimalnego backendu).

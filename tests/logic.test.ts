@@ -264,8 +264,8 @@ test("hasGenerator: wszystkie 3 kategorie MVP; nieznana = false", () => {
   assert.equal(hasGenerator("nieznana"), false);
 });
 
-test("combinationCount: pojemność puli wg PLAN §3 (31 + 31 + 13 = 75)", () => {
-  assert.equal(combinationCount("threads"), 31);
+test("combinationCount: pojemność puli wg PLAN §3 (28 + 31 + 13 = 72)", () => {
+  assert.equal(combinationCount("threads"), 28);
   assert.equal(combinationCount("containers"), 31);
   assert.equal(combinationCount("ai-prompting"), 13);
   assert.equal(combinationCount("nieznana"), 0);

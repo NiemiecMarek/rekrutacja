@@ -23,7 +23,7 @@ Założenia przewodnie:
 
 MVP = trzy kategorie + podsumowanie:
 
-1. **Wielowątkowość** — współbieżność: wyścigi (race conditions), zakleszczenia (deadlock), synchronizacja (mutex / semaphore / atomics), producer–consumer, pula wątków.
+1. **Wielowątkowość** — zadania praktyczne na kodzie (C++): układanie blokad bez deadlocka (lock/unlock, lock_guard), dobór przekazywania obiektów (unique_ptr / shared_ptr / weak_ptr / referencja), atomics i semafory, pułapki współbieżności.
 2. **Kontenery** — struktury danych: dobór vectora, listy, mapy, setu (i ich wariantów) do scenariusza; uzasadnienie kosztem i częstotliwością operacji (dodawanie / usuwanie / wyszukiwanie).
 3. **Promptowanie AI** — ocena **pracy z AI** (zob. §6), nie "napisz jeden prompt".
 
@@ -82,12 +82,12 @@ Zadania **nie są zestawem stałym** — są **generowane z puli kombinacji**, �
 
 **Mechanizm: szablon + parametry.** Zadanie to szablon wypełniany parametrami losowanymi z puli; liczba kombinacji = iloczyn rozmiarów puli.
 
-Przykład — **wielowątkowość**:
+Przykład — **wielowątkowość** (stan po korekcie 13.12.):
 
-- *Archetyp*: producer–consumer, reader–writer, napraw deadlock, napraw race, pula wątków, bariera…
-- *Domena danych*: liczby, ciągi znaków, pliki, wiadomości, kolekcje…
-- *Ograniczenie*: maks. N wątków, bez busy-wait, wymuszony primityw synchronizacji…
-- *Poziom*: junior / mid / senior
+- *Archetyp*: układanie blokad (lock placement), dobór własności (ownership: unique/shared/weak/referencja), prymityw synchronizacji (atomic / semafor), sekcja krytyczna (check-then-act), pułapka (trap: wygląda na współbieżność, nią nie jest — i odwrotnie na seniorze), zadanie mieszane (kilka tematów w jednym fragmencie).
+- *Domena danych*: konta, półki magazynu, rejestr sesji/połączeń/plików, licznik, graf…
+- *Parametry*: liczby wątków/zezwoleń, kwoty, scenariusze — rozłączne instance w puli.
+- *Poziom*: junior (jeden temat na zadanie, bez weak_ptr) / mid (pełne smart pointery + lock_guard + semafory + pierwszy miks) / senior (wszystko wymieszane na raz).
 
 `archetyp × domena × ograniczenie × poziom` → setki/tysiące unikalnych zadań z niewielkiej liczby szablonów. Generacja może działać **po stronie przeglądarki** (zob. §9), więc nie wymaga zapisu danych.
 
