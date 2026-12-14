@@ -2,7 +2,8 @@
 
 > Status: **MVP domknięte — Fazy 1–5 gotowe (12.12.2026); trzy korekty
 > kategorii „Wielowątkowość" 13.12.2026 (zadania praktyczne na kodzie C++ + drag & drop całej kategorii);
-> 14.12.2026: losowanie na bieg (koniec identycznych restartów) + poszerzenie puli do 30 wariantów;
+> 14.12.2026: losowanie na bieg (koniec identycznych restartów) + poszerzenie puli
+> Wielowątkowość do 30 wariantów i Kontenery do 30 wariantów / 61 instance;
 > deploy na GitHub Pages — strona LIVE.**
 > Dokument roboczy, dopracowany po decyzjach z 12.12.2026 i 13.12.2026.
 > Opis i założenia: [`README.md`](./README.md)
@@ -259,6 +260,40 @@
   zakładki, start biegu, karta zadania z 3 tokenami drag & drop i polami
   „upuść tutaj", ziarno biegu w stopce, czysty tekst PL.
 
+### Decyzje z 14.12.2026 (jedenasty blok — poszerzenie puli Kontenery)
+
+- **Prośba Marka:** Kontenery mają zbliżyć liczbę wariantów do Wielowątkowości
+  (30). Dodano 15 nowych wariantów (po 5 na poziom), każdy `paramSpace: 2`
+  → **30 wariantów / 61 instance** (junior 21 + mid 20 + senior 20);
+  łącznie 58 + 61 + 13 = **132**.
+- **Wzorzec bez zmian** (kryteria Marka z piątego bloku): każdy wariant to
+  dobór kontenera do sytuacji — scenariusz + operacje z częstotliwościami →
+  pytanie single-select; wyjaśnienie porównuje koszty (O(1)/O(log n)/O(n)
+  × częstotliwość). Quizy złożoności i pułapki kodowe dalej poza kategorią.
+- **Nowe junior:** cache odpowiedzi (unordered_map), rejestrator telemetrii
+  (vector — dopisuj i raz na minutę przejście), rejestr faktur (map —
+  unikalne klucze + wartości + porządek), jednorazowe tokeny (unordered_set —
+  find-and-erase), bufor FIFO (deque — obie końce + zwarta pamięć).
+- **Nowe mid:** ewidencja magazynowa (map — wyszukiwanie + raport
+  porządkowy), okno ruchome (deque — dwie końcówki + pozycja), liczniki
+  przy kluczu (unordered_map), oceny i czasy odpowiedzi (multiset —
+  duplikaty + statystyki porządkowe), zmiana kolejności playlisty/albumu
+  (list — splice w znane miejsce).
+- **Nowe senior:** tabela routingu (map — najdłuższy prefiks = zapytanie
+  zakresowe), store dużej przepustowości (unordered_map — lustrzane
+  odbicie zadania realtime: brak twardej gwarancji), pula encji (vector —
+  dostęp po indeksie + swap-and-pop), tłumaczenie w obie strony (dwie
+  tablice haszujące — jeden kontener nie wystarcza), kwantyle (multiset —
+  lower_bound + erase pojedynczego wystąpienia).
+- **Testy:** asercje pojemności zaktualizowane (58 + 61 + 13 = 132);
+  antypowtórki: 10 rozłącznych wariantów juniora i seniora Kontenery;
+  spójność puli buduje wszystkie 30 wariantów. Stan: 30/30.
+- **Weryfikacja:** `tsc -b` czysty; skan znaków czysty (naprawiony wyciek
+  homoglifów cyrylickich w opcji mapy — „którego” pisane znakami
+  cyrylickimi zamiast łacińskimi); `vite build` czysty; smoke test w
+  przeglądarce: stopka „Przestrzeń zadań: 61 wariantów”, nowe warianty
+  wypadają w biegach (token, cache), restarty z potwierdzeniem działają.
+
 ## 1. Proponowana architektura
 
 - **Frontend (rdzeń):** SPA w przeglądarce — generacja zadań, logika przejść poziomów, liczenie i wyświetlanie wyniku.
@@ -348,7 +383,7 @@ wynik ogólny z realnymi danymi, dark mode (emulacja CDP).
   biegami; determinizm z jawnym ziarnem dla testów).
 - **Antypowtórze:** unikać powtórzeń tej samej kombinacji w sesji (historia / cooldown).
 - **Pojemność:** zliczyć kombinacje; cel: liczność ≫ oczekiwana liczba kandydatów.
-  Stan (po poszerzeniu 14.12): threads 58 + containers 31 + ai-prompting 13 = 102 instance
+  Stan (po poszerzeniach 14.12): threads 58 + containers 61 + ai-prompting 13 = 132 instance
   (licznik: `combinationCount()` w `src/generator/index.ts`, display w stopce
   kategorii). Pula rośnie przy dopracowywaniu wariantów.
 - **Działanie:** po stronie przeglądarki (bez Backendu), więc zgodne z „zero danych na serwerze".
@@ -417,6 +452,8 @@ Wszystkie trzy oceniają się kliencko (wybór opcji / dopasowanie do wzorca) �
    nowe ziarno na każdy bieg (koniec identycznych restartów), tasowanie puli
    tokenów, Wielowątkowość 30 wariantów / 58 instance (dziewiąty blok
    decyzji §0).
+12. ~~Poszerzenie puli Kontenery~~ — ✅ 14.12.2026: 30 wariantów / 61 instance,
+   po 5 nowych na poziom (jedenasty blok decyzji §0).
 
 **MVP jest domknięte.** Kolejne kroki (opcjonalne, do decyzji Marka):
 
@@ -424,9 +461,10 @@ Wszystkie trzy oceniają się kliencko (wybór opcji / dopasowanie do wzorca) �
   korekta): cała kategoria przerobiona na drag & drop (15/15 wariantów w
   `slots`), więc każdy bieg testuje przeciąganie — spostrzeżenie o ~40%
   biegów bez DnD nieaktualne (ósmy blok decyzji §0).
-- ~~powiększanie puli zadań~~ — częściowo ✅ 14.12: Wielowątkowość poszerzona
-  do 30 wariantów / 58 instance (dziewiąty blok decyzji §0); Kontenery (31)
-  i Promptowanie AI (13) bez zmian — do poszerzenia, gdy zajdzie potrzeba.
+- ~~powiększanie puli zadań~~ — ✅ 14.12: Wielowątkowość 30 wariantów / 58
+  instance (dziewiąty blok decyzji §0) ORAZ Kontenery 30 wariantów / 61
+  instance (jedenasty blok §0); Promptowanie AI (13) bez zmian — do
+  poszerzenia, gdy zajdzie potrzeba.
 - ~~deploy na hosting statyczny~~ — ✅ 14.12.2026: GitHub Pages + GitHub
   Actions (dziesiąty blok decyzji §0); URL: https://niemiecmarek.github.io/rekrutacja/;
 - nowe kategorie (rejestr: jeden wpis + tablica wariantów),
