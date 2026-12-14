@@ -2,7 +2,8 @@
 
 > Status: **MVP domknięte — Fazy 1–5 gotowe (12.12.2026); trzy korekty
 > kategorii „Wielowątkowość" 13.12.2026 (zadania praktyczne na kodzie C++ + drag & drop całej kategorii);
-> 14.12.2026: losowanie na bieg (koniec identycznych restartów) + poszerzenie puli do 30 wariantów.**
+> 14.12.2026: losowanie na bieg (koniec identycznych restartów) + poszerzenie puli do 30 wariantów;
+> deploy na GitHub Pages — strona LIVE.**
 > Dokument roboczy, dopracowany po decyzjach z 12.12.2026 i 13.12.2026.
 > Opis i założenia: [`README.md`](./README.md)
 
@@ -239,6 +240,25 @@
   rząd → inne warianty, inne pytania, inna kolejność tokenów, inne ziarna
   w stopce.
 
+### Decyzje z 14.12.2026 (dziesiąty blok — deploy na GitHub Pages)
+
+- **Hosting:** GitHub Pages na repozytorium `NiemiecMarek/rekrutacja`
+  (darmowy, repo publiczne — zgodne z decyzją „deploy statyczny, zero backendu").
+  **URL produkcyjny: https://niemiecmarek.github.io/rekrutacja/ — strona LIVE.**
+- **Mechanika:** source „GitHub Actions" — workflow
+  `.github/workflows/deploy.yml` buduje (`npm ci` + `npm run build`) i wdraża
+  `dist/` przy każdym pushu na `main` (plus ręczne `workflow_dispatch`).
+  Każdy push na main = automatyczny deploy.
+- **Ścieżka bazowa:** `base: './'` w `vite.config.ts` — względne ścieżki
+  zasobów działają lokalnie (`vite preview`) i na podścieżce `/rekrutacja/`
+  GitHub Pages (domyślne `base: '/'` kończyło się 404 na assetach).
+- **Weryfikacja:** workflow `Deploy to GitHub Pages` — success (pierwszy bieg
+  z pusha padł, bo Pages nie było jeszcze włączone; po włączeniu source
+  workflow_dispatch przeszedł czysto); `dist/index.html` wskazuje `./assets/…`;
+  HTML/CSS/JS na URL produkcyjnym — HTTP 200; smoke test w przeglądarce:
+  zakładki, start biegu, karta zadania z 3 tokenami drag & drop i polami
+  „upuść tutaj", ziarno biegu w stopce, czysty tekst PL.
+
 ## 1. Proponowana architektura
 
 - **Frontend (rdzeń):** SPA w przeglądarce — generacja zadań, logika przejść poziomów, liczenie i wyświetlanie wyniku.
@@ -407,6 +427,7 @@ Wszystkie trzy oceniają się kliencko (wybór opcji / dopasowanie do wzorca) �
 - ~~powiększanie puli zadań~~ — częściowo ✅ 14.12: Wielowątkowość poszerzona
   do 30 wariantów / 58 instance (dziewiąty blok decyzji §0); Kontenery (31)
   i Promptowanie AI (13) bez zmian — do poszerzenia, gdy zajdzie potrzeba.
-- deploy na hosting statyczny (gotowy build `dist/`),
+- ~~deploy na hosting statyczny~~ — ✅ 14.12.2026: GitHub Pages + GitHub
+  Actions (dziesiąty blok decyzji §0); URL: https://niemiecmarek.github.io/rekrutacja/;
 - nowe kategorie (rejestr: jeden wpis + tablica wariantów),
 - sędzia LLM dla Promptowanie AI (poza MVP, wymaga minimalnego backendu).
