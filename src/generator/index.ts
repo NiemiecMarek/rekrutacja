@@ -1,33 +1,30 @@
 /**
  * Silnik generatora zadań (Faza 2).
  *
- * - Sesja: jedno ziarno na załadowanie strony; continuum zadań deterministyczne
- *   w obrębie sesji (PLAN.md §3: „seedowanie deterministyczne na sesję”).
+ * - Ziarno na bieg (decyzja 14.12.2026): każdy bieg dostaje własne, losowe
+ *   ziarno, więc kolejne biegi losują inne zadania. Wcześniej: jedno ziarno
+ *   na załadowanie strony i każdy restart odtwarzał DOKŁADNIE ten sam ciąg
+ *   (obserwacja Marka: dwa odpalenia = identyczne zadania w identycznej
+ *   kolejności). Determinizm zostaje dla testów: createRunner z jawnym
+ *   ziarnem daje powtarzalny ciąg.
  * - Antypowtórki: runner pilnuje, żeby ten sam wariant nie wyszedł dwa razy
  *   pod rząd, dopóki pula wariantów danego poziomu się nie wyczerpie
  *   (potem licznik cyklu rośnie: `wariant#2`, `wariant#3`, ...).
+ * - Pula tokenów: tasowana na instancję (różnorodność prezentacji,
+ *   deterministycznie względem ziarna) — ocena idzie po id tokena, więc
+ *   kolejność nie wpływa na wynik.
  * - Zero zapisu na serwerze: cały stan żyje w pamięci przeglądarki.
  */
 
 import type { AnswerSpec, Level, TaskInstance } from "../types";
 import { AI_PROMPTING_VARIANTS } from "./ai-prompting";
 import { CONTAINERS_VARIANTS } from "./containers";
-import { mulberry32, freshSeed, type Rng } from "./rng";
+import { mulberry32, type Rng } from "./rng";
 import { THREADS_VARIANTS } from "./threads";
 import type { TaskVariant } from "./variant";
 
 export interface TaskSession {
   seed: number;
-}
-
-/** Sesja ulotna — tworzona leniwie, raz na załadowanie strony. */
-let currentSession: TaskSession | null = null;
-
-export function getSession(): TaskSession {
-  if (!currentSession) {
-    currentSession = { seed: freshSeed() };
-  }
-  return currentSession;
 }
 
 /** Mieszanie ziarna sesji z id kategorii — osobny, deterministyczny ciąg na kategorię. */
@@ -67,10 +64,23 @@ export function combinationCount(categoryId: string): number {
  */
 export interface TaskRunner {
   readonly categoryId: string;
+  /** Ziarno tego biegu (stopka biegu; restart = nowe ziarno). */
+  readonly seed: number;
   /** Zwraca kolejne zadanie dla danego poziomu albo null (brak wariantów). */
   next(level: Level): TaskInstance | null;
   /** Liczba wydań w tej sesji runnera. */
   issuedCount(): number;
+}
+
+/** Tasowanie kolejności puli tokenów (Fisher–Yates). Deterministyczne względem ziarna. */
+function shuffleTokens(answer: AnswerSpec, rng: Rng): AnswerSpec {
+  if (answer.kind !== "slots") return answer;
+  const tokens = [...answer.tokens];
+  for (let i = tokens.length - 1; i > 0; i--) {
+    const j = Math.floor(rng() * (i + 1));
+    [tokens[i], tokens[j]] = [tokens[j], tokens[i]];
+  }
+  return { ...answer, tokens };
 }
 
 export function createRunner(session: TaskSession, categoryId: string): TaskRunner {
@@ -81,6 +91,7 @@ export function createRunner(session: TaskSession, categoryId: string): TaskRunn
 
   return {
     categoryId,
+    seed: session.seed,
     next(level: Level): TaskInstance | null {
       const byLevel = variants.filter((v) => v.level === level);
       if (byLevel.length === 0) return null;
@@ -96,6 +107,7 @@ export function createRunner(session: TaskSession, categoryId: string): TaskRunn
         id: `${variant.id}#${cycle}`,
         variantId: variant.id,
         ...body,
+        answer: shuffleTokens(body.answer, rng),
       };
     },
     issuedCount() {

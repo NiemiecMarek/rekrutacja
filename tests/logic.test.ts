@@ -24,7 +24,6 @@ import {
   checkAnswer,
   combinationCount,
   createRunner,
-  getSession,
   hasGenerator,
   normalizeText,
 } from "../src/generator";
@@ -276,18 +275,20 @@ test("hasGenerator: wszystkie 3 kategorie MVP; nieznana = false", () => {
   assert.equal(hasGenerator("nieznana"), false);
 });
 
-test("combinationCount: pojemność puli wg PLAN §3 (28 + 31 + 13 = 72)", () => {
-  assert.equal(combinationCount("threads"), 28);
+test("combinationCount: pojemność puli wg PLAN §3 (58 + 31 + 13 = 102)", () => {
+  assert.equal(combinationCount("threads"), 58);
   assert.equal(combinationCount("containers"), 31);
   assert.equal(combinationCount("ai-prompting"), 13);
   assert.equal(combinationCount("nieznana"), 0);
 });
 
-test("getSession: stabilna sesja ulotna (jedno ziarno na załadowanie strony)", () => {
-  const a = getSession();
-  const b = getSession();
-  assert.equal(a, b);
-  assert.equal(typeof a.seed, "number");
+test("createRun: każdy bieg dostaje własne ziarno (kolejne biegi losują inne zadania)", () => {
+  // Dawniej: jedno ziarno na załadowanie strony i restart odtwarzał
+  // DOKŁADNIE ten sam ciąg (obserwacja Marka 14.12). Ziarna z crypto
+  // nie kolidują w praktyce (2^-32).
+  const a = createRun("threads");
+  const b = createRun("threads");
+  assert.notEqual(a.runner.seed, b.runner.seed);
 });
 
 // --- generator: runner -----------------------------------------------------------
@@ -315,7 +316,8 @@ test("różne ziarna dają różne ciągi (zależność od ziarna sesji)", () =>
 });
 
 test("antypowtórki: pierwsze V wariantów poziomu są rozłączne", () => {
-  // V = liczba wariantów na poziom (stan Fazy 4: threads 5, containers 5, ai 3).
+  // V = liczba wariantów na poziom (po poszerzeniu 14.12: threads 10,
+  // containers 5, ai 3).
   const distinctFirst = (cat: string, level: Level, count: number): void => {
     const runner = createRunner({ seed: 999 }, cat);
     const seen = new Set<string>();
@@ -326,10 +328,10 @@ test("antypowtórki: pierwsze V wariantów poziomu są rozłączne", () => {
     }
     assert.equal(seen.size, count, `${cat}/${level}: ${seen.size}/${count} rozłącznych`);
   };
-  distinctFirst("threads", "junior", 5);
+  distinctFirst("threads", "junior", 10);
   distinctFirst("containers", "junior", 5);
   distinctFirst("ai-prompting", "junior", 3);
-  distinctFirst("threads", "senior", 5);
+  distinctFirst("threads", "senior", 10);
 });
 
 test("issuedCount rośnie z każdym wydaniem", () => {

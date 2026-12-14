@@ -12,7 +12,8 @@
  * Stan ulotny — żyje wyłącznie w przeglądarce (PLAN.md §1).
  */
 
-import { createRunner, getSession, type TaskRunner } from "./generator";
+import { createRunner, type TaskRunner } from "./generator";
+import { freshSeed } from "./generator/rng";
 import type { CategoryResult, Level, Rank, Sublevel, TaskInstance } from "./types";
 
 export const TASKS_PER_LEVEL = 3;
@@ -57,7 +58,10 @@ export function isLevelPassed(correctCount: number): boolean {
 }
 
 export function createRun(categoryId: string): RunState {
-  const runner = createRunner(getSession(), categoryId);
+  // Nowe ziarno na każdy bieg (decyzja 14.12.2026): kolejne biegi losują
+  // inne zadania w innej kolejności. Determinizm został tylko dla testów
+  // (createRunner z jawnym ziarnem).
+  const runner = createRunner({ seed: freshSeed() }, categoryId);
   const base: RunState = {
     categoryId,
     runner,

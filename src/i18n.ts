@@ -64,7 +64,7 @@ export const STRINGS = {
     taskSpacePrefix: "Przestrzeń zadań:",
     taskSpaceSuffix: "wariantów",
     issuedPrefix: "wydano:",
-    sessionPrefix: "sesja",
+    runPrefix: "bieg",
     // --- Faza 5: dopracowanie ---
     footerNote: "MVP: całość działa w przeglądarce — zero zapisu danych kandydata.",
     btnRestartConfirm: "Potwierdź restart",
@@ -130,7 +130,7 @@ export const STRINGS = {
     taskSpacePrefix: "Task space:",
     taskSpaceSuffix: "variants",
     issuedPrefix: "issued:",
-    sessionPrefix: "session",
+    runPrefix: "run",
     // --- Phase 5: polish ---
     footerNote: "MVP: everything runs in the browser — zero candidate data stored.",
     btnRestartConfirm: "Confirm restart",

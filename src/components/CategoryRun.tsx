@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { combinationCount, getSession } from "../generator";
+import { combinationCount } from "../generator";
 import {
   LEVEL_ORDER,
   TASKS_PER_LEVEL,
@@ -206,7 +206,11 @@ export default function CategoryRun({
   }
   if (!run.task) return null;
 
-  const confirming = confirmRestartFor === run.task.id;
+  // Klucz zadania z ziarnem biegu: restart daje nowe ziarno, więc karta
+  // zadania zawsze montuje się na nowo (stany selection/placements/checked
+  // nie przeżywają restartu, nawet przy zbiegu id zadania i cyklu).
+  const taskKey = `${run.runner.seed}:${run.task.id}`;
+  const confirming = confirmRestartFor === taskKey;
 
   return (
     <div>
@@ -234,14 +238,14 @@ export default function CategoryRun({
           <button
             type="button"
             className="btn-ghost"
-            onClick={() => setConfirmRestartFor(run.task?.id ?? null)}
+            onClick={() => setConfirmRestartFor(taskKey)}
           >
             {s.btnRestartShort}
           </button>
         )}
       </div>
       <TaskCard
-        key={run.task.id}
+        key={taskKey}
         task={run.task}
         lang={lang}
         isLastTask={run.taskIndex === TASKS_PER_LEVEL - 1}
@@ -249,7 +253,7 @@ export default function CategoryRun({
       />
       <p className="task-footer-note">
         {s.taskSpacePrefix} {combinationCount(category.id)} {s.taskSpaceSuffix} ·{" "}
-        {s.issuedPrefix} {run.runner.issuedCount()} · {s.sessionPrefix} #{getSession().seed}
+        {s.issuedPrefix} {run.runner.issuedCount()} · {s.runPrefix} #{run.runner.seed}
       </p>
     </div>
   );
