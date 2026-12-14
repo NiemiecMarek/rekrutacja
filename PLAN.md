@@ -1,7 +1,8 @@
 # Rekrutacja — plan prac
 
 > Status: **MVP domknięte — Fazy 1–5 gotowe (12.12.2026); trzy korekty
-> kategorii „Wielowątkowość" 13.12.2026 (zadania praktyczne na kodzie C++ + drag & drop całej kategorii).**
+> kategorii „Wielowątkowość" 13.12.2026 (zadania praktyczne na kodzie C++ + drag & drop całej kategorii);
+> 14.12.2026: losowanie na bieg (koniec identycznych restartów) + poszerzenie puli do 30 wariantów.**
 > Dokument roboczy, dopracowany po decyzjach z 12.12.2026 i 13.12.2026.
 > Opis i założenia: [`README.md`](./README.md)
 
@@ -200,6 +201,44 @@
   15 wariantów — każdy zbudowany jako `slots`, polski tekst bez zanieczyszczeń;
   skan znaków czysty; `vite build` przechodzi.
 
+### Decyzje z 14.12.2026 (dziewiąty blok — losowanie na bieg, tasowanie puli, poszerzenie puli)
+
+- **Obserwacja Marka:** dwa odpalenia = identyczne zadania w identycznej
+  kolejności (za każdym razem ta sama układanka blokad). Przyczyna: jedno
+  ziarno generatora pseudolosowego na załadowanie strony (`getSession`) + pusta historia anty-powtórek
+  na każdego runnera → każdy restart odtwarzał DOKŁADNIE ten sam ciąg.
+  To nie pech, tylko determinizm.
+- **Ziarno na bieg:** `createRun` tworzy runnera z nowym, losowym ziarnem
+  (`freshSeed()`); kolejne biegi losują inne zadania w innej kolejności.
+  Determinizm zostaje dla testów (`createRunner` z jawnym ziarnem — testy
+  determinizmu nadal wiążą). Sesja na załadowanie strony (`getSession`)
+  usunięta; stopka biegu pokazuje ziarno BIEGU („bieg #N").
+- **Tasowanie puli tokenów:** każda instancja `slots` tasuje kolejność puli
+  tokenów (Fisher–Yates, deterministycznie względem ziarna) — różnorodność
+  prezentacji; ocena idzie po id tokena, więc kolejność nie wpływa na wynik.
+- **Karta zadania a restart:** klucz karty = `ziarno biegu:id zadania` —
+  restart zawsze montuje kartę na nowo (stany selection/placements/checked
+  nie przeżywają restartu nawet przy zbiegu id zadania i cyklu).
+- **Poszerzenie puli Wielowątkowość:** 5 → 10 wariantów na poziom (30 łącznie),
+  po 5 nowych na poziom, każdy `paramSpace: 2`:
+  - junior: wyłączność licznika (mutex counter), flaga atomowa (`atomic<bool>`),
+    własność w rejestrze (unique_ptr), pułapka „różne obiekty", wprowadzenie
+    do RAII (lock_guard);
+  - mid: przenoszenie własności między wątkami (unique_ptr + move), miks
+    mutex + atomic (mapa + licznik globalny), pułapka shared_ptr (chroni życie,
+    nie dane), dobór prymitywu (semafor vs mutex vs atomik), scoped_lock;
+  - senior: miks weak + mutex + atomic (cache), pułapka const/mutable,
+    kolejka prac z condition_variable, przekazanie własności (move + weak),
+    kolejność pamięci (release/acquire).
+  Pojemność: **58 instance** (junior 21 + mid 20 + senior 17); łącznie
+  58 + 31 + 13 = **102**.
+- **Weryfikacja:** `tsc -b` czysty; 30/30 testów (m.in. nowe: każdy bieg ma
+  własne ziarno; antypowtórki 10/10 rozłącznych wariantów junior i senior;
+  spójność 270 instance buduje wszystkie 30 wariantów); skan znaków czysty
+  (zero nie-lacińskich); smoke test w przeglądarce: dwa biegi juniora pod
+  rząd → inne warianty, inne pytania, inna kolejność tokenów, inne ziarna
+  w stopce.
+
 ## 1. Proponowana architektura
 
 - **Frontend (rdzeń):** SPA w przeglądarce — generacja zadań, logika przejść poziomów, liczenie i wyświetlanie wyniku.
@@ -235,6 +274,7 @@ parametrów). Build + lint czysto; smoke test w przeglądarce (PL/EN, wszystkie 
 antypowtórki; po drodze naprawiony batching React przy multi-select).
 *(Korekta 13.12: pula zastąpiona zadaniami praktycznymi na kodzie C++ — patrz szósty blok decyzji §0;
 nowa pojemność: 28 instance.)*
+*(Korekta 14.12: ziarno jest teraz na bieg, nie na sesję — dziewiąty blok decyzji §0.)*
 
 **Faza 3 — Logika przejść poziomów** ✅ (12.12.2026)
 Bramki junior → mid → senior, podpoziomy z 3 zadań, liczenie rangi kategorii i wyświetlanie wyniku.
@@ -283,10 +323,12 @@ wynik ogólny z realnymi danymi, dark mode (emulacja CDP).
 
 - **Schemat:** szablon deklaruje pulę parametrów i reguły łączenia; treść w PL i EN.
 - **Pule:** archetyp × domena × ograniczenie × poziom → duża przestrzeń kombinacji.
-- **Seedowanie:** deterministyczne na sesję, żeby wynik był powtarzalny w obrębie jednej sesji.
+- **Seedowanie:** deterministyczne względem ziarna BIEGU (od 14.12.2026: nowe
+  ziarno na każdy bieg — powtarzalność w obrębie biegu, różnorodność między
+  biegami; determinizm z jawnym ziarnem dla testów).
 - **Antypowtórze:** unikać powtórzeń tej samej kombinacji w sesji (historia / cooldown).
 - **Pojemność:** zliczyć kombinacje; cel: liczność ≫ oczekiwana liczba kandydatów.
-  Stan (po korekcie 13.12): threads 28 + containers 31 + ai-prompting 13 = 72 instance
+  Stan (po poszerzeniu 14.12): threads 58 + containers 31 + ai-prompting 13 = 102 instance
   (licznik: `combinationCount()` w `src/generator/index.ts`, display w stopce
   kategorii). Pula rośnie przy dopracowywaniu wariantów.
 - **Działanie:** po stronie przeglądarki (bez Backendu), więc zgodne z „zero danych na serwerze".
@@ -351,6 +393,10 @@ Wszystkie trzy oceniają się kliencko (wybór opcji / dopasowanie do wzorca) �
 10. ~~Cała kategoria Wielowątkowość jako drag & drop~~ — ✅ 13.12.2026:
    wszystkie 15 wariantów w `slots` (ósmy blok decyzji §0); pojemność bez
    zmian (28 instance).
+11. ~~Losowanie na bieg, tasowanie puli, poszerzenie puli~~ — ✅ 14.12.2026:
+   nowe ziarno na każdy bieg (koniec identycznych restartów), tasowanie puli
+   tokenów, Wielowątkowość 30 wariantów / 58 instance (dziewiąty blok
+   decyzji §0).
 
 **MVP jest domknięte.** Kolejne kroki (opcjonalne, do decyzji Marka):
 
@@ -358,7 +404,9 @@ Wszystkie trzy oceniają się kliencko (wybór opcji / dopasowanie do wzorca) �
   korekta): cała kategoria przerobiona na drag & drop (15/15 wariantów w
   `slots`), więc każdy bieg testuje przeciąganie — spostrzeżenie o ~40%
   biegów bez DnD nieaktualne (ósmy blok decyzji §0).
-- powiększanie puli zadań (obecnie 72 instance; cel: ≫ liczba kandydatów),
+- ~~powiększanie puli zadań~~ — częściowo ✅ 14.12: Wielowątkowość poszerzona
+  do 30 wariantów / 58 instance (dziewiąty blok decyzji §0); Kontenery (31)
+  i Promptowanie AI (13) bez zmian — do poszerzenia, gdy zajdzie potrzeba.
 - deploy na hosting statyczny (gotowy build `dist/`),
 - nowe kategorie (rejestr: jeden wpis + tablica wariantów),
 - sędzia LLM dla Promptowanie AI (poza MVP, wymaga minimalnego backendu).
