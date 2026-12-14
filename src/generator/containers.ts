@@ -12,8 +12,9 @@
  * wektor?), opierając się na koszcie i częstotliwości każdej operacji.
  *
  * Archetypy (KAŻDY wariant = dobór kontenera do scenariusza):
- * scenario-choice, sequence-choice, membership-choice — 5 wariantów
- * na poziom = 15. Wzorzec: historia + obiekt z metodami + operacje
+ * scenario-choice, sequence-choice, membership-choice — 10 wariantów
+ * na poziom = 30 (poszerzenie 14.12.2026; wcześniej 5 na poziom = 15).
+ * Wzorzec: historia + obiekt z metodami + operacje
  * z częstotliwością → pytanie „jaki kontener i dlaczego”; wyjaśnienie
  * porównuje koszty operacji (O(1)/O(log n)/O(n) × częstotliwość).
  * Quizy złożoności i pułapki kodowe są poza kategorią (druga korekta
@@ -1306,6 +1307,1390 @@ const bufferSenior: TaskVariant = {
   },
 };
 // ---------------------------------------------------------------------------
+// Poszerzenie puli 14.12.2026 (jedenasty blok decyzji w PLAN.md): po 5 nowych
+// wariantów na poziom — Kontenery doganiają liczbą wariantów Wielowątkowość
+// (30 łącznie). Ten sam wzorzec co pozostałe: scenariusz z operacjami i
+// częstotliwościami → dobór kontenera; wyjaśnienie porównuje koszty operacji
+// (O(1)/O(log n)/O(n) × częstotliwość). Quizy złożoności i pułapki kodowe
+// dalej są poza kategorią (druga korekta 12.12).
+// ---------------------------------------------------------------------------
+
+// --- scenario-choice: cache przygotowanych odpowiedzi (podmiany po kluczu) ---
+
+const responseCacheJunior: TaskVariant = {
+  id: "containers.scenario.cache.junior",
+  archetype: "scenario-choice",
+  domain: "scenario",
+  level: "junior",
+  constraint: "update-dominant-values",
+  paramSpace: 2, // domena ∈ {cache HTTP, cache cen produktów}
+  build: (rng) => {
+    const http = rng() < 0.5;
+    return {
+      archetype: "scenario-choice",
+      domain: "scenario",
+      level: "junior",
+      constraint: "update-dominant-values",
+      question: {
+        pl: http
+          ? "Serwer HTTP utrzymuje cache przygotowanych odpowiedzi. Każdy obiekt to `CacheEntry(url, body, updatedAt)` — pod kluczem `url` trzymana jest gotowa treść.\n" +
+            "Operacje serwera na kontenerze:\n\n" +
+            "- `get(url)` — odczytanie gotowej odpowiedzi: bardzo często (dziesiątki tysięcy na sekundę),\n" +
+            "- `put(url, entry)` — dodanie lub PODMIANA treści pod istniejącym kluczem: często,\n" +
+            "- `evict(url)` — usunięcie wpisu po wygaśnięciu ważności: rzadko,\n\n" +
+            "Klucze są unikalne; kolejność przechowywania nie ma znaczenia; nikt nie przeszukuje kontenera liniowo.\n" +
+            "Który kontener jest najlepszy?"
+          : "Cache cen produktów trzyma aktualne kwoty. Każdy obiekt to `PriceEntry(productId, amount, updatedAt)` — pod kluczem `productId` trzymana jest cena.\n" +
+            "Operacje serwera na kontenerze:\n\n" +
+            "- `get(productId)` — odczytanie ceny przy wyświetlaniu oferty: bardzo często,\n" +
+            "- `put(productId, entry)` — dodanie lub podmiana ceny po zmianie u dostawcy: często,\n" +
+            "- `evict(productId)` — usunięcie wpisu: rzadko,\n\n" +
+            "Klucze są unikalne; kolejność przechowywania nie ma znaczenia; nikt nie przeszukuje kontenera liniowo.\n" +
+            "Który kontener jest najlepszy?",
+        en: http
+          ? "An HTTP server keeps a cache of prepared responses. Each object is a `CacheEntry(url, body, updatedAt)` — the key `url` maps to a ready body.\n" +
+            "Server operations on the container:\n\n" +
+            "- `get(url)` — reading the prepared response: very often (tens of thousands per second),\n" +
+            "- `put(url, entry)` — adding or REPLACING the body under an existing key: often,\n" +
+            "- `evict(url)` — removing an entry after it expires: rarely,\n\n" +
+            "Keys are unique; storage order does not matter; nobody scans the container linearly.\n" +
+            "Which container is the best choice?"
+          : "A product-price cache holds the current amounts. Each object is a `PriceEntry(productId, amount, updatedAt)` — the key `productId` maps to a price.\n" +
+            "Server operations on the container:\n\n" +
+            "- `get(productId)` — reading the price when rendering an offer: very often,\n" +
+            "- `put(productId, entry)` — adding or replacing the price after a supplier change: often,\n" +
+            "- `evict(productId)` — removing an entry: rarely,\n\n" +
+            "Keys are unique; storage order does not matter; nobody scans the container linearly.\n" +
+            "Which container is the best choice?",
+      },
+      code: null,
+      answer: {
+        kind: "single",
+        options: [
+          opt(
+            "vector",
+            "`vector` — tablica: każde `get` i `evict` po kluczu to przeglądanie wszystkich wpisów (O(n))",
+            "`vector` — array: every `get` and `evict` by key scans all entries (O(n))",
+          ),
+          opt(
+            "list",
+            "`list` — lista: to samo — wyszukiwanie po kluczu to przeglądanie (O(n))",
+            "`list` — list: the same problem — lookup by key is a scan (O(n))",
+          ),
+          opt(
+            "map",
+            "`map` — drzewo klucz→wartość: O(log n) na operację — poprawne, ale płaci się za porządek, którego nikt nie używa",
+            "`map` — ordered key→value tree: O(log n) per operation — correct, but you pay for an order nobody uses",
+          ),
+          opt(
+            "umap",
+            "`unordered_map` — tablica haszująca: O(1) średnio `get`, `put` i `evict` po kluczu",
+            "`unordered_map` — hash table: O(1) on average for `get`, `put` and `evict` by key",
+          ),
+        ],
+        correctId: "umap",
+      },
+      explanation: {
+        pl:
+          "Gorące operacje to odczyt i ZAMIANA wartości pod kluczem — trzy operacje po kluczu (get/put/evict) plus wartość towarzysząca (treść / cena) → " +
+          "tablica haszująca klucz→wartość, O(1) średnio na operację. `map` jest poprawny, ale O(log n) — płaci się za utrzymywanie porządku, którego nikt nie czyta. " +
+          "`vector` i `list` degradują każde wyszukiwanie do pełnego przeglądu (O(n) przy dziesiątkach tysięcy odczytów na sekundę).",
+        en:
+          "The hot operations are reads and value REPLACEMENT under a key — three keyed operations (get/put/evict) plus an accompanying value (the body / the price) → " +
+          "a hash key→value table, O(1) on average per operation. `map` is correct but O(log n) — you pay for maintaining an order nobody reads. " +
+          "`vector` and `list` degrade every lookup to a full scan (O(n) at tens of thousands of reads per second).",
+      },
+    };
+  },
+};
+
+// --- sequence-choice: rejestrator telemetrii (dopisuj i raz na minutę idź) ---
+
+const telemetryRecorderJunior: TaskVariant = {
+  id: "containers.seq.recorder.junior",
+  archetype: "sequence-choice",
+  domain: "sequence",
+  level: "junior",
+  constraint: "append-plus-walk",
+  paramSpace: 2, // domena ∈ {czujniki wibracji, logi aplikacji}
+  build: (rng) => {
+    const sensors = rng() < 0.5;
+    return {
+      archetype: "sequence-choice",
+      domain: "sequence",
+      level: "junior",
+      constraint: "append-plus-walk",
+      question: {
+        pl: sensors
+          ? "Rejestrator telemetrii zapisuje odczyty czujników wibracji. Każdy obiekt to `Reading(sensorId, value, timestamp)`.\n" +
+            "Operacje:\n\n" +
+            "- `append(reading)` — dopisanie odczytu na koniec: bardzo często (tysiące na sekundę),\n" +
+            "- `flush()` — raz na minutę pełne przejście kontenera i zapis partii na dysk, w kolejności dodawania,\n" +
+            "- wyszukiwanie po id i usuwanie pojedynczych odczytów: NIE występują,\n" +
+            "- dostęp po indeksie nie jest potrzebny; kolejność = kolejność dodania.\n\n" +
+            "Który kontener jest najlepszy?"
+          : "Dziennik zdarzeń aplikacji zapisuje wpisy logów. Każdy obiekt to `LogEntry(level, message, timestamp)`.\n" +
+            "Operacje:\n\n" +
+            "- `append(entry)` — dopisanie wpisu na koniec: bardzo często,\n" +
+            "- `flush()` — raz na minutę pełne przejście kontenera i wysłanie partii do archiwum, w kolejności dodawania,\n" +
+            "- wyszukiwanie po id i usuwanie pojedynczych wpisów: NIE występują,\n" +
+            "- dostęp po indeksie nie jest potrzebny; kolejność = kolejność dodania.\n\n" +
+            "Który kontener jest najlepszy?",
+        en: sensors
+          ? "A telemetry recorder stores vibration-sensor readings. Each object is a `Reading(sensorId, value, timestamp)`.\n" +
+            "Operations:\n\n" +
+            "- `append(reading)` — appending a reading at the end: very often (thousands per second),\n" +
+            "- `flush()` — once per minute, a full walk over the container and a batch write to disk, in insertion order,\n" +
+            "- lookup by id and removing single readings: do NOT occur,\n" +
+            "- indexed access is not needed; order = insertion order.\n\n" +
+            "Which container is the best choice?"
+          : "An application event log stores log entries. Each object is a `LogEntry(level, message, timestamp)`.\n" +
+            "Operations:\n\n" +
+            "- `append(entry)` — appending an entry at the end: very often,\n" +
+            "- `flush()` — once per minute, a full walk over the container and a batch send to the archive, in insertion order,\n" +
+            "- lookup by id and removing single entries: do NOT occur,\n" +
+            "- indexed access is not needed; order = insertion order.\n\n" +
+            "Which container is the best choice?",
+      },
+      code: null,
+      answer: {
+        kind: "single",
+        options: [
+          opt(
+            "vector",
+            "`vector` — tablica dynamiczna: amortyzowane O(1) dopisanie na koniec i zwarta pamięć (lokalność cache przy przejściu partii)",
+            "`vector` — dynamic array: amortized O(1) append at the end and compact memory (cache locality when walking a batch)",
+          ),
+          opt(
+            "list",
+            "`list` — lista dwukierunkowa: dopisanie też O(1), ale każdy element płaci dwa wskaźniki i przejście partii jest wolniejsze (brak zwartości pamięci)",
+            "`list` — doubly-linked list: append is also O(1), but every element pays two pointers and the batch walk is slower (no memory compactness)",
+          ),
+          opt(
+            "deque",
+            "`deque` — kolejka dwustronna: obie końce są przydatne, gdyby operacje szły po obu stronach — tu wszystko dzieje się na jednym końcu",
+            "`deque` — double-ended queue: both ends matter when operations happen at both — here everything happens at one end",
+          ),
+          opt(
+            "map",
+            "`map` — drzewo klucz→wartość: narzuca porządek po kluczu i wymaga unikalnych kluczy, a danych kluczy nie ma",
+            "`map` — key→value tree: imposes key order and requires unique keys, and there are no keys in the data",
+          ),
+        ],
+        correctId: "vector",
+      },
+      explanation: {
+        pl:
+          "Jedyna realna operacja to „tylko dodawaj i raz na minutę przejdź całość” — tablica dynamiczna robi dokładnie to: amortyzowane O(1) na dopisanie " +
+          "i zwarta pamięć (lokalność cache przy przejściu partii). `list` i `deque` też dopisują w O(1), ale każdy element niesie wskaźniki (pamięć) " +
+          "i przejście jest wolniejsze; `map` wprowadza unikalne klucze i porządek, których scenario nie ma. Gdyby pojawiło się wyszukiwanie po id " +
+          "albo usuwanie w środku — odpowiedź zmieniłaby się (kontenery węzłowe).",
+        en:
+          "The only real operation is “just append and walk the whole thing once a minute” — a dynamic array does exactly that: amortized O(1) per append " +
+          "and compact memory (cache locality when walking a batch). `list` and `deque` also append in O(1), but every element carries pointers (memory) " +
+          "and the walk is slower; `map` introduces unique keys and an order the scenario does not have. If lookup by id or middle erase ever appeared — " +
+          "the answer would change (node-based containers).",
+      },
+    };
+  },
+};
+
+// --- scenario-choice: rejestr faktur (unikalne klucze + wartości + porządek) -
+
+const invoiceRegisterJunior: TaskVariant = {
+  id: "containers.map.invoices.junior",
+  archetype: "scenario-choice",
+  domain: "scenario",
+  level: "junior",
+  constraint: "unique-keys-values-order",
+  paramSpace: 2, // domena ∈ {faktury sprzedaży, faktury dostawców}
+  build: (rng) => {
+    const sales = rng() < 0.5;
+    return {
+      archetype: "scenario-choice",
+      domain: "scenario",
+      level: "junior",
+      constraint: "unique-keys-values-order",
+      question: {
+        pl: sales
+          ? "System fakturowania prowadzi rejestr faktur sprzedaży. Każdy obiekt to `Invoice(number, client, amount)` — pod kluczem `number` (numer faktury) trzymana jest pozycja.\n" +
+            "Operacje:\n\n" +
+            "- `add(invoice)` — dodanie faktury: często (numery nadawane kolejne),\n" +
+            "- `find(number)` — wyszukiwanie faktury po numerze: często,\n" +
+            "- `listSorted()` — wyświetlanie rejestru POSORTOWANEGO wg numeru: często (widok listy),\n" +
+            "- numery unikalne; zapytania zakresowe nie występują; wyszukiwania po kliencie nie ma.\n\n" +
+            "Który kontener jest najlepszy?"
+          : "System zakupów prowadzi rejestr faktur dostawców. Każdy obiekt to `Invoice(number, supplier, amount)` — pod kluczem `number` trzymana jest pozycja.\n" +
+            "Operacje:\n\n" +
+            "- `add(invoice)` — dodanie faktury: często (numery nadawane kolejne),\n" +
+            "- `find(number)` — wyszukiwanie faktury po numerze: często,\n" +
+            "- `listSorted()` — wyświetlanie rejestru POSORTOWANEGO wg numeru: często (widok listy),\n" +
+            "- numery unikalne; zapytania zakresowe nie występują; wyszukiwania po dostawcy nie ma.\n\n" +
+            "Który kontener jest najlepszy?",
+        en: sales
+          ? "An invoicing system keeps a register of sales invoices. Each object is an `Invoice(number, client, amount)` — the key `number` (invoice number) maps to the entry.\n" +
+            "Operations:\n\n" +
+            "- `add(invoice)` — adding an invoice: often (numbers issued sequentially),\n" +
+            "- `find(number)` — lookup by invoice number: often,\n" +
+            "- `listSorted()` — rendering the register SORTED by number: often (the list view),\n" +
+            "- numbers are unique; range queries do not occur; lookup by client does not exist.\n\n" +
+            "Which container is the best choice?"
+          : "A purchasing system keeps a register of supplier invoices. Each object is an `Invoice(number, supplier, amount)` — the key `number` maps to the entry.\n" +
+            "Operations:\n\n" +
+            "- `add(invoice)` — adding an invoice: often (numbers issued sequentially),\n" +
+            "- `find(number)` — lookup by invoice number: often,\n" +
+            "- `listSorted()` — rendering the register SORTED by number: often (the list view),\n" +
+            "- numbers are unique; range queries do not occur; lookup by supplier does not exist.\n\n" +
+            "Which container is the best choice?",
+      },
+      code: null,
+      answer: {
+        kind: "single",
+        options: [
+          opt(
+            "set",
+            "`set` — drzewo unikalnych kluczy: porządek i unikalność są, ale nie ma gdzie trzymać klienta ani kwoty — a potrzebujemy wartości",
+            "`set` — tree of unique keys: order and uniqueness are there, but nowhere to store the client or the amount — and we need values",
+          ),
+          opt(
+            "umap",
+            "`unordered_map` — hasz: O(1) po kluczu, ale brak porządku — rejestr musiałby się sortować przy każdym wyświetleniu",
+            "`unordered_map` — hash: O(1) by key, but no order — the register would have to be sorted on every display",
+          ),
+          opt(
+            "map",
+            "`map` — drzewo klucz→wartość: unikalny klucz (numer), wartość (klient, kwota) i iterator już posortowany wg numeru",
+            "`map` — key→value tree: unique key (number), value (client, amount) and an iterator already sorted by number",
+          ),
+          opt(
+            "vector",
+            "`vector` — tablica: `find` po numerze to przeglądanie (O(n)), a listę posortowaną trzeba by przesuwać przy wstawieniu (O(n))",
+            "`vector` — array: `find` by number is a scan (O(n)), and a sorted list would have to shift on insert (O(n))",
+          ),
+        ],
+        correctId: "map",
+      },
+      explanation: {
+        pl:
+          "Trzy wymagania naraz: UNIKALNE klucze (numery faktur), WARTOŚCI towarzyszące (klient, kwota) i posortowane WYŚWIETLANIE — " +
+          "`map` daje wszystkie trzy: unikalny klucz, wartość i iterator w porządku numerów. `set` ma porządek i unikalność, ale nie trzyma wartości; " +
+          "`unordered_map` ma wartości i szybkie wyszukiwanie, ale bez porządku (sortowanie przy każdym wyświetleniu); " +
+          "`vector` płaci O(n) za wyszukiwanie i za wstawienie z zachowaniem porządku.",
+        en:
+          "Three requirements at once: UNIQUE keys (invoice numbers), accompanying VALUES (client, amount) and SORTED display — " +
+          "`map` gives all three: a unique key, a value, and an iterator in number order. `set` has order and uniqueness but stores no values; " +
+          "`unordered_map` has values and fast lookup but no order (sorting on every display); " +
+          "`vector` pays O(n) for lookup and for order-preserving inserts.",
+      },
+    };
+  },
+};
+
+// --- membership-choice: jednorazowe tokeny (sprawdź i usuń po użyciu) --------
+
+const oneTimeTokenJunior: TaskVariant = {
+  id: "containers.membership.token.junior",
+  archetype: "membership-choice",
+  domain: "membership",
+  level: "junior",
+  constraint: "find-and-erase",
+  paramSpace: 2, // domena ∈ {reset hasła, jednorazowy kod logowania}
+  build: (rng) => {
+    const reset = rng() < 0.5;
+    return {
+      archetype: "membership-choice",
+      domain: "membership",
+      level: "junior",
+      constraint: "find-and-erase",
+      question: {
+        pl: reset
+          ? "System logowania wysyła jednorazowe kody resetu hasła. Kontener trzyma SAME aktywne tokeny — bez wartości towarzyszących (dane konta leżą w bazie).\n" +
+            "Operacje:\n\n" +
+            "- `contains(token)` — sprawdzenie przy każdym żądaniu resetu: bardzo często,\n" +
+            "- `erase(token)` — usunięcie tokenu po udanym użyciu (kod jednorazowy): często,\n" +
+            "- `add(token)` — wygenerowanie nowego kodu: często,\n\n" +
+            "Tokeny unikalne; kolejność nie ma znaczenia.\n" +
+            "Który kontener jest najlepszy?"
+          : "Serwer udostępnia jednorazowe kody logowania. Kontener trzyma SAME aktywne kody — bez wartości towarzyszących.\n" +
+            "Operacje:\n\n" +
+            "- `contains(code)` — sprawdzenie przy każdym podejściu: bardzo często,\n" +
+            "- `erase(code)` — usunięcie kodu po udanym wejściu (kod jednorazowy): często,\n" +
+            "- `add(code)` — wygenerowanie nowego kodu: często,\n\n" +
+            "Kody unikalne; kolejność nie ma znaczenia.\n" +
+            "Który kontener jest najlepszy?",
+        en: reset
+          ? "A login system sends one-time password-reset codes. The container holds ONLY the active tokens — no accompanying values (account data lives in the database).\n" +
+            "Operations:\n\n" +
+            "- `contains(token)` — checked on every reset request: very often,\n" +
+            "- `erase(token)` — removing the token after successful use (one-time code): often,\n" +
+            "- `add(token)` — generating a new code: often,\n\n" +
+            "Tokens are unique; order doesn't matter.\n" +
+            "Which container is the best choice?"
+          : "A server issues one-time login codes. The container holds ONLY the active codes — no accompanying values.\n" +
+            "Operations:\n\n" +
+            "- `contains(code)` — checked on every attempt: very often,\n" +
+            "- `erase(code)` — removing the code after successful entry (one-time code): often,\n" +
+            "- `add(code)` — generating a new code: often,\n\n" +
+            "Codes are unique; order doesn't matter.\n" +
+            "Which container is the best choice?",
+      },
+      code: null,
+      answer: {
+        kind: "single",
+        options: [
+          opt(
+            "set",
+            "`set` — drzewo: O(log n) na `contains` i `erase` — poprawne, ale wolniejsze; porządek nie jest potrzebny",
+            "`set` — tree: O(log n) for `contains` and `erase` — correct, but slower; the order is not needed",
+          ),
+          opt(
+            "uset",
+            "`unordered_set` — zbiór haszujący: O(1) średnio `contains`, `add` i `erase` naraz",
+            "`unordered_set` — hash set: O(1) on average for `contains`, `add` and `erase` at once",
+          ),
+          opt(
+            "vector",
+            "`vector` — tablica: każde `contains` i `erase` to przeglądanie (O(n))",
+            "`vector` — array: every `contains` and `erase` is a scan (O(n))",
+          ),
+          opt(
+            "map",
+            "`map` — drzewo klucz→wartość: trzyma wartość, której nikt nie czyta, i działa O(log n)",
+            "`map` — key→value tree: stores a value nobody reads and runs O(log n)",
+          ),
+        ],
+        correctId: "uset",
+      },
+      explanation: {
+        pl:
+          "Trzy gorące operacje na zbiorze (jest? dodaj? usuń po użyciu?) bez wartości i bez porządku → zbiór haszujący: wszystkie trzy w O(1) średnio. " +
+          "Kluczowe słowo: „po udanym użyciu” — usunięcie TOŻ jest gorące, więc zbiór musi obsłużyć trzy operacje naraz, a to robi hasz. " +
+          "`set` jest poprawny, ale O(log n) na operację — porządek jest zbędny; `vector` degradowałby się do przeglądu przy każdym żądaniu; " +
+          "`map` płaci za wartość, której nikt nie odczyta.",
+        en:
+          "Three hot operations on a set (here? add? erase after use?) without values and without order → hash set: all three in O(1) on average. " +
+          "The key phrase: “after successful use” — removal is ALSO hot, so the set must handle three operations at once, and that is what a hash does. " +
+          "`set` is correct but O(log n) per operation — the order is unnecessary; `vector` would degrade to a scan on every request; " +
+          "`map` pays for a value nobody reads.",
+      },
+    };
+  },
+};
+
+// --- sequence-choice: bufor FIFO nadawca → konsument (dwie gorące końcówki) -
+
+const fifoBufferJunior: TaskVariant = {
+  id: "containers.seq.fifo.junior",
+  archetype: "sequence-choice",
+  domain: "sequence",
+  level: "junior",
+  constraint: "fifo-two-ends",
+  paramSpace: 2, // domena ∈ {strumień audio, kolejka zadań demona}
+  build: (rng) => {
+    const audio = rng() < 0.5;
+    return {
+      archetype: "sequence-choice",
+      domain: "sequence",
+      level: "junior",
+      constraint: "fifo-two-ends",
+      question: {
+        pl: audio
+          ? "Bufor strumienia audio łączy nadawcę z odtwarzaczem. Nadawca dopisuje fragmenty dźwięku na KONIEC, odtwarzacz pobiera ich z POCZĄTKU (ściśle FIFO).\n" +
+            "Operacje:\n\n" +
+            "- `push(chunk)` — dodanie fragmentu na koniec: bardzo często,\n" +
+            "- `pop()` — pobranie fragmentu z początku: bardzo często,\n" +
+            "- `front()` — podgląd najbliższego do odtwarzania fragmentu: często,\n" +
+            "- usuwanie w środku, dostęp po indeksie i wyszukiwanie: NIE występują,\n" +
+            "- bufor osiąga dziesiątki tysięcy elementów — liczy się zwarta pamięć.\n\n" +
+            "Który kontener jest najlepszy?"
+          : "Kolejka zadań demona łączy producerów z konsumentem. Producerzy dopisują zadania na KONIEC, demon pobiera je z POCZĄTKU (ściśle FIFO).\n" +
+            "Operacje:\n\n" +
+            "- `push(task)` — dodanie zadania na koniec: bardzo często,\n" +
+            "- `pop()` — pobranie zadania z początku: bardzo często,\n" +
+            "- `front()` — podgląd najbliższego zadania (monitor): często,\n" +
+            "- usuwanie w środku, dostęp po indeksie i wyszukiwanie: NIE występują,\n" +
+            "- kolejka osiąga dziesiątki tysięcy elementów — liczy się zwarta pamięć.\n\n" +
+            "Który kontener jest najlepszy?",
+        en: audio
+          ? "An audio stream buffer connects a producer to a player. The producer appends sound chunks at the END, the player takes them from the FRONT (strict FIFO).\n" +
+            "Operations:\n\n" +
+            "- `push(chunk)` — adding a chunk at the end: very often,\n" +
+            "- `pop()` — taking a chunk from the front: very often,\n" +
+            "- `front()` — peeking at the chunk up next: often,\n" +
+            "- middle erase, indexed access and lookup: do NOT occur,\n" +
+            "- the buffer reaches tens of thousands of elements — compact memory matters.\n\n" +
+            "Which container is the best choice?"
+          : "A daemon task queue connects producers to a consumer. Producers append tasks at the END, the daemon takes them from the FRONT (strict FIFO).\n" +
+            "Operations:\n\n" +
+            "- `push(task)` — adding a task at the end: very often,\n" +
+            "- `pop()` — taking a task from the front: very often,\n" +
+            "- `front()` — peeking at the next task (monitoring): often,\n" +
+            "- middle erase, indexed access and lookup: do NOT occur,\n" +
+            "- the queue reaches tens of thousands of elements — compact memory matters.\n\n" +
+            "Which container is the best choice?",
+      },
+      code: null,
+      answer: {
+        kind: "single",
+        options: [
+          opt(
+            "vector",
+            "`vector` — tablica: `pop()` z początku przesuwa wszystkie elementy (O(n)) — przy tysiącach operacji na sekundę to koszt nie do przyjęcia",
+            "`vector` — array: `pop()` from the front shifts every element (O(n)) — at thousands of operations per second that is unacceptable",
+          ),
+          opt(
+            "deque",
+            "`deque` — kolejka dwustronna: O(1) `push_back`, `pop_front` i `front`, plus zwarta pamięć",
+            "`deque` — double-ended queue: O(1) `push_back`, `pop_front` and `front`, plus compact memory",
+          ),
+          opt(
+            "list",
+            "`list` — lista dwukierunkowa: O(1) na obu końcach, ale każdy element płaci dwa wskaźniki — przy dziesiątkach tysięcy buforowanych elementów pamięć rośnie",
+            "`list` — doubly-linked list: O(1) at both ends, but every element pays two pointers — with tens of thousands of buffered elements memory grows",
+          ),
+          opt(
+            "pq",
+            "`priority_queue` — kopiec: przestawia zadania wg priorytetu, a tu kolejność to ścisłe FIFO",
+            "`priority_queue` — heap: reorders tasks by priority, but here the order is strict FIFO",
+          ),
+        ],
+        correctId: "deque",
+      },
+      explanation: {
+        pl:
+          "Ścisłe FIFO na dwóch końcach + podgląd przodu + zwarta pamięć → `deque`: O(1) na obu operacjach końcowych. " +
+          "`vector` płaci O(n) za każde `pop()` z początku (przesunięcie całej tablicy); `list` też ma O(1) na końcach, " +
+          "ale wskaźniki przy każdym elemencie rozdmuchują pamięć przy dziesiątkach tysięcy elementów; " +
+          "`priority_queue` zmienia semantykę (priorytety zamiast kolejności nadejścia).",
+        en:
+          "Strict FIFO at both ends + front peek + compact memory → `deque`: O(1) for both end operations. " +
+          "`vector` pays O(n) for every `pop()` from the front (shifting the whole array); `list` also has O(1) at both ends, " +
+          "but per-element pointers balloon memory at tens of thousands of elements; " +
+          "`priority_queue` changes the semantics (priorities instead of arrival order).",
+      },
+    };
+  },
+};
+
+// --- scenario-choice: ewidencja magazynowa (wyszukiwanie + raport porządkowy) -
+
+const warehouseMid: TaskVariant = {
+  id: "containers.scenario.warehouse.mid",
+  archetype: "scenario-choice",
+  domain: "scenario",
+  level: "mid",
+  constraint: "lookup-plus-sorted-report",
+  paramSpace: 2, // domena ∈ {magazyn części, magazyn zapasowy sklepu}
+  build: (rng) => {
+    const parts = rng() < 0.5;
+    return {
+      archetype: "scenario-choice",
+      domain: "scenario",
+      level: "mid",
+      constraint: "lookup-plus-sorted-report",
+      question: {
+        pl: parts
+          ? "Magazyn części prowadzi ewidencję stanów. Każdy obiekt to `StockItem(partId, name, qty)` — pod kluczem `partId` (numer części) trzymana jest pozycja z ilością.\n" +
+            "Operacje:\n\n" +
+            "- `adjust(partId, qty)` — korekta stanu po każdej dostawie lub wydaniu: często,\n" +
+            "- `find(partId)` — wyszukiwanie pozycji po numerze części: często,\n" +
+            "- `report()` — com miesiąc pełne przejście kontenera i wydruk stanów POSORTOWANYCH wg numeru części (kolejność klucza): często,\n" +
+            "- zapytania zakresowe i usuwanie pojedynczych pozycji: nie występują.\n\n" +
+            "Który kontener jest najlepszy?"
+          : "Magazyn zapasowy sklepu prowadzi inwentarz. Każdy obiekt to `StockEntry(sku, name, qty)` — pod kluczem `sku` (kod towaru) trzymana jest pozycja z ilością.\n" +
+            "Operacje:\n\n" +
+            "- `adjust(sku, qty)` — korekta stanu: często,\n" +
+            "- `find(sku)` — wyszukiwanie po kodzie towaru: często,\n" +
+            "- `report()` — com miesiąc pełne przejście i wydruk inwentarza POSORTOWANEGO wg kodu (kolejność klucza): często,\n" +
+            "- zapytania zakresowe i usuwanie pojedynczych pozycji: nie występują.\n\n" +
+            "Który kontener jest najlepszy?",
+        en: parts
+          ? "A parts warehouse keeps stock records. Each object is a `StockItem(partId, name, qty)` — the key `partId` (part number) maps to the entry with its quantity.\n" +
+            "Operations:\n\n" +
+            "- `adjust(partId, qty)` — adjusting stock after every delivery or issue: often,\n" +
+            "- `find(partId)` — lookup by part number: often,\n" +
+            "- `report()` — once a month, a full walk over the container and a stock printout SORTED by part number (key order): often,\n" +
+            "- range queries and removing single entries: do not occur.\n\n" +
+            "Which container is the best choice?"
+          : "A shop stockroom keeps an inventory. Each object is a `StockEntry(sku, name, qty)` — the key `sku` (product code) maps to the entry with its quantity.\n" +
+            "Operations:\n\n" +
+            "- `adjust(sku, qty)` — adjusting stock: often,\n" +
+            "- `find(sku)` — lookup by product code: often,\n" +
+            "- `report()` — once a month, a full walk and an inventory printout SORTED by code (key order): often,\n" +
+            "- range queries and removing single entries: do not occur.\n\n" +
+            "Which container is the best choice?",
+      },
+      code: null,
+      answer: {
+        kind: "single",
+        options: [
+          opt(
+            "umap",
+            "`unordered_map` — hasz: O(1) po kluczu, ale brak porządku — com miesiąc raport musiałby się sortować (O(n log n))",
+            "`unordered_map` — hash: O(1) by key, but no order — the monthly report would have to be sorted (O(n log n))",
+          ),
+          opt(
+            "map",
+            "`map` — drzewo klucz→wartość: unikalny klucz (numer części), wartość (ilość) i iterator już posortowany wg klucza — raport to zwykłe przejście",
+            "`map` — key→value tree: unique key (part number), value (quantity) and an iterator already sorted by key — the report is a plain walk",
+          ),
+          opt(
+            "vector",
+            "`vector` — tablica: `find` to przeglądanie (O(n)), a raport wg porządku wymagałby sortowania",
+            "`vector` — array: `find` is a scan (O(n)), and an ordered report would require sorting",
+          ),
+          opt(
+            "set",
+            "`set` — drzewo unikalnych kluczy: porządek jest, ale nie ma gdzie trzymać ilości — a potrzebujemy wartości",
+            "`set` — tree of unique keys: order is there, but nowhere to store the quantity — and we need values",
+          ),
+        ],
+        correctId: "map",
+      },
+      explanation: {
+        pl:
+          "Dwa wymagania naraz: szybkie wyszukiwanie po kluczu ORAZ posortowane wyświetlanie/raport. `map` daje obie rzeczy w jednej strukturze: " +
+          "O(log n) wyszukiwanie i iterator w porządku kluczy. `unordered_map` jest szybszy w wyszukiwaniu, ale wyrzuca porządek — raport płaci sortowaniem; " +
+          "`set` nie ma gdzie trzymać ilości; `vector` płaci O(n) za wyszukiwanie i za utrzymanie porządku przy wstawianiu.",
+        en:
+          "Two requirements at once: fast lookup by key AND a sorted display/report. `map` gives both in one structure: " +
+          "O(log n) lookup and an iterator in key order. `unordered_map` is faster at lookup but throws away order — the report pays for sorting; " +
+          "`set` has nowhere to store the quantity; `vector` pays O(n) for lookup and for keeping order on insert.",
+      },
+    };
+  },
+};
+
+// --- sequence-choice: okno ruchome (dwie końce + dostęp po pozycji) ---------
+
+const slidingWindowMid: TaskVariant = {
+  id: "containers.seq.window.mid",
+  archetype: "sequence-choice",
+  domain: "sequence",
+  level: "mid",
+  constraint: "sliding-window-index",
+  paramSpace: 2, // domena ∈ {statystyka sieci, metryki gry}
+  build: (rng) => {
+    const net = rng() < 0.5;
+    return {
+      archetype: "sequence-choice",
+      domain: "sequence",
+      level: "mid",
+      constraint: "sliding-window-index",
+      question: {
+        pl: net
+          ? "Monitor sieci liczy statystyki z okna ruchomego: trzyma wyniki z N NAJNOWSZSZYCH pakietów. Nowe pakiety dopisywane są na KONIEC; gdy okno się przepełnia, najstarszy wynik znika z POCZĄTKU.\n" +
+            "Operacje:\n\n" +
+            "- `push(sample)` — dodanie nowego wyniku: bardzo często,\n" +
+            "- `evictOldest()` — usunięcie najstarszego przy przepełnieniu: bardzo często,\n" +
+            "- `oldest()` — podgląd najstarszego wyniku w oknie (nagłówek statystyk): często,\n" +
+            "- `at(k)` — odczytanie wyniku numer k od początku okna (oś wykresu): często,\n\n" +
+            "Okno ma ustalony rozmiar N.\n" +
+            "Który kontener jest najlepszy?"
+          : "Farma renderująca liczy metryki z okna ruchomego: trzyma czasy renderowania N NAJNOWSZSZYCH klatek. Nowe klatki dopisywane są na KONIEC; przy przepełnieniu najstarsza klatka znika z POCZĄTKU.\n" +
+            "Operacje:\n\n" +
+            "- `push(frameTime)` — dodanie nowego czasu: bardzo często,\n" +
+            "- `evictOldest()` — usunięcie najstarszego przy przepełnieniu: bardzo często,\n" +
+            "- `oldest()` — podgląd najstarszego czasu (nagłówek statystyk): często,\n" +
+            "- `at(k)` — odczytanie czasu renderowania klatki numer k (oś wykresu): często,\n\n" +
+            "Okno ma ustalony rozmiar N.\n" +
+            "Który kontener jest najlepszy?",
+        en: net
+          ? "A network monitor computes statistics from a sliding window: it keeps the results of the N NEWEST packets. New packets are appended at the END; when the window overflows, the oldest result disappears from the FRONT.\n" +
+            "Operations:\n\n" +
+            "- `push(sample)` — adding a new result: very often,\n" +
+            "- `evictOldest()` — removing the oldest on overflow: very often,\n" +
+            "- `oldest()` — peeking at the oldest result in the window (statistics header): often,\n" +
+            "- `at(k)` — reading result number k from the start of the window (the chart axis): often,\n\n" +
+            "The window has a fixed size N.\n" +
+            "Which container is the best choice?"
+          : "A render farm computes metrics from a sliding window: it keeps the render times of the N NEWEST frames. New frames are appended at the END; on overflow the oldest frame disappears from the FRONT.\n" +
+            "Operations:\n\n" +
+            "- `push(frameTime)` — adding a new time: very often,\n" +
+            "- `evictOldest()` — removing the oldest on overflow: very often,\n" +
+            "- `oldest()` — peeking at the oldest time (statistics header): often,\n" +
+            "- `at(k)` — reading the render time of frame number k (the chart axis): often,\n\n" +
+            "The window has a fixed size N.\n" +
+            "Which container is the best choice?",
+      },
+      code: null,
+      answer: {
+        kind: "single",
+        options: [
+          opt(
+            "vector",
+            "`vector` — tablica: `evictOldest()` z początku to przesunięcie całej tablicy (O(n))",
+            "`vector` — array: `evictOldest()` from the front shifts the whole array (O(n))",
+          ),
+          opt(
+            "deque",
+            "`deque` — kolejka dwustronna: O(1) `push_back`, `pop_front`, `front` ORAZ dostęp po pozycji `at(k)`",
+            "`deque` — double-ended queue: O(1) `push_back`, `pop_front`, `front` AND indexed access `at(k)`",
+          ),
+          opt(
+            "list",
+            "`list` — lista dwukierunkowa: O(1) na końcach, ale BEZ dostępu po pozycji — oś wykresu degradowałaby się do O(n)",
+            "`list` — doubly-linked list: O(1) at the ends, but NO positional access — the chart axis would degrade to O(n)",
+          ),
+          opt(
+            "map",
+            "`map` — drzewo klucz→wartość: narzuca porządek po kluczu i unikalne klucze — to nie te wymagania",
+            "`map` — key→value tree: imposes key order and unique keys — not these requirements",
+          ),
+        ],
+        correctId: "deque",
+      },
+      explanation: {
+        pl:
+          "Okno ruchome to dwie gorące operacje na przeciwnych końcach (dodaj na końcu, usuń z początku) PLUS dostęp po pozycji (oś wykresu) — " +
+          "tylko `deque` daje wszystkie trzy: O(1) na końcach i indeksowanie. `vector` płaci O(n) za usuwanie z początku; " +
+          "`list` nie ma dostępu po pozycji; `map` wprowadza ograniczenia (unikalne klucze, porządek kluczowy), których okno nie ma.",
+        en:
+          "A sliding window means two hot operations at opposite ends (add at the end, remove from the front) PLUS positional access (the chart axis) — " +
+          "only `deque` gives all three: O(1) at both ends and indexing. `vector` pays O(n) for front removal; " +
+          "`list` has no positional access; `map` introduces constraints (unique keys, key order) the window does not have.",
+      },
+    };
+  },
+};
+
+// --- scenario-choice: liczniki przy kluczu (rate limiting, statystyki) ------
+
+const countersMid: TaskVariant = {
+  id: "containers.scenario.counters.mid",
+  archetype: "scenario-choice",
+  domain: "scenario",
+  level: "mid",
+  constraint: "counters-by-key",
+  paramSpace: 2, // domena ∈ {limity wywołań API, statystyka odwiedzin}
+  build: (rng) => {
+    const api = rng() < 0.5;
+    return {
+      archetype: "scenario-choice",
+      domain: "scenario",
+      level: "mid",
+      constraint: "counters-by-key",
+      question: {
+        pl: api
+          ? "Serwer API egzekwuje limity wywołań dla klientów. Pod kluczem `clientId` trzymana jest liczba wywołań w bieżącym oknie czasowym.\n" +
+            "Operacje:\n\n" +
+            "- `increment(clientId)` — zwiększenie licznika przy każdym żądaniu: bardzo często (dziesiątki tysięcy na sekundę),\n" +
+            "- `get(clientId)` — odczyt licznika przy ocenie, czy limit został przekroczony: bardzo często,\n" +
+            "- `reset(clientId)` — wyzerowanie licznika po upływie okna: rzadko (raz na okno na klienta),\n\n" +
+            "Klucze unikalne; kolejność nie ma znaczenia; nie ma raportów sortowanych.\n" +
+            "Który kontener jest najlepszy?"
+          : "Statystyka odwiedzin liczy wejścia na strony. Pod kluczem `url` trzymana jest liczba wejść w bieżącej dobę.\n" +
+            "Operacje:\n\n" +
+            "- `increment(url)` — zwiększenie licznika przy każdym wejściu: bardzo często,\n" +
+            "- `get(url)` — odczyt licznika przy wyświetlaniu statystyk: często,\n" +
+            "- `reset(url)` — wyzerowanie licznika na nową dobę: rzadko,\n\n" +
+            "Klucze unikalne; kolejność nie ma znaczenia; nie ma raportów sortowanych.\n" +
+            "Który kontener jest najlepszy?",
+        en: api
+          ? "An API server enforces call limits for clients. The key `clientId` maps to the number of calls in the current time window.\n" +
+            "Operations:\n\n" +
+            "- `increment(clientId)` — bumping the counter on every request: very often (tens of thousands per second),\n" +
+            "- `get(clientId)` — reading the counter to check the limit: very often,\n" +
+            "- `reset(clientId)` — zeroing the counter after the window passes: rarely (once per window per client),\n\n" +
+            "Keys are unique; order does not matter; there are no sorted reports.\n" +
+            "Which container is the best choice?"
+          : "Visit statistics count page entries. The key `url` maps to the number of entries in the current day.\n" +
+            "Operations:\n\n" +
+            "- `increment(url)` — bumping the counter on every entry: very often,\n" +
+            "- `get(url)` — reading the counter when rendering statistics: often,\n" +
+            "- `reset(url)` — zeroing the counter for the new day: rarely,\n\n" +
+            "Keys are unique; order does not matter; there are no sorted reports.\n" +
+            "Which container is the best choice?",
+      },
+      code: null,
+      answer: {
+        kind: "single",
+        options: [
+          opt(
+            "umap",
+            "`unordered_map` — tablica haszująca klucz→licznik: O(1) średnio `increment` i `get` po kluczu",
+            "`unordered_map` — hash key→counter table: O(1) on average for `increment` and `get` by key",
+          ),
+          opt(
+            "map",
+            "`map` — drzewo klucz→wartość: O(log n) na operację — poprawne, ale porządek jest zbędny (nikt nie czyta liczników w porządku)",
+            "`map` — key→value tree: O(log n) per operation — correct, but the order is unnecessary (nobody reads counters in order)",
+          ),
+          opt(
+            "uset",
+            "`unordered_set` — zbiór: trzyma samą obecność, nie ma gdzie schować LICZNIKA — a licznik to wartość",
+            "`unordered_set` — set: holds presence only, nowhere to store the COUNTER — and the counter is a value",
+          ),
+          opt(
+            "vector",
+            "`vector` — tablica: każde `increment` i `get` to przeglądanie w poszukiwaniu klucza (O(n))",
+            "`vector` — array: every `increment` and `get` scans for the key (O(n))",
+          ),
+        ],
+        correctId: "umap",
+      },
+      explanation: {
+        pl:
+          "Kluczowe jest „licznik PRZY kluczu”: operacje po kluczu (zwiększ, odczytaj, wyzeruj) + wartość liczbowa + brak porządku → " +
+          "tablica haszująca klucz→wartość, O(1) średnio. `uset` odpada, bo trzyma tylko obecność — a potrzebna jest wartość (licznik); " +
+          "`map` płaci O(log n) za porządek, którego nikt nie używa; `vector` degraduje się do przeglądu przy każdym żądaniu.",
+        en:
+          "The key phrase is “a counter BY KEY”: keyed operations (bump, read, zero) + a numeric value + no order → " +
+          "a hash key→value table, O(1) on average. `uset` is out because it holds presence only — and we need a value (the counter); " +
+          "`map` pays O(log n) for an order nobody uses; `vector` degrades to a scan on every request.",
+      },
+    };
+  },
+};
+
+// --- membership-choice: oceny i czasy z duplikatami (statystyki porządkowe) --
+
+const gradesMid: TaskVariant = {
+  id: "containers.membership.grades.mid",
+  archetype: "membership-choice",
+  domain: "membership",
+  level: "mid",
+  constraint: "ordered-stats",
+  paramSpace: 2, // domena ∈ {oceny z testów, czasy odpowiedzi serwerów}
+  build: (rng) => {
+    const school = rng() < 0.5;
+    return {
+      archetype: "membership-choice",
+      domain: "membership",
+      level: "mid",
+      constraint: "ordered-stats",
+      question: {
+        pl: school
+          ? "Szkolny system ocen trzyma oceny z testów. Każdy obiekt to `Grade(subject, value)` — ten sam przedmiot może pojawić się wielokrotnie i TO jest poprawne (każda ocena to osobny wpis).\n" +
+            "Operacje:\n\n" +
+            "- `add(grade)` — dodanie oceny: często,\n" +
+            "- `report()` — pełne przejście kontenera i wydruk ocen POSORTOWANYCH wg przedmiotu: często (przy każdym raporcie),\n" +
+            "- liczenie średniej: przy każdym raporcie (zwykłe przejście kontenera),\n" +
+            "- wyszukiwanie po id i usuwanie pojedynczych ocen: NIE występują.\n\n" +
+            "Który kontener jest najlepszy?"
+          : "System monitoringu serwerów trzyma czasy odpowiedzi. Każdy obiekt to `Sample(serverId, latencyMs)` — ten sam serwer może pojawić się wielokrotnie i TO jest poprawne (każdy pomiar to osobny wpis).\n" +
+            "Operacje:\n\n" +
+            "- `add(sample)` — dodanie pomiaru: bardzo często (tysiące na sekundę),\n" +
+            "- `report()` — pełne przejście i wydruk czasów POSORTOWANYCH wg serwera: często,\n" +
+            "- liczenie średniej i maksimum: przy każdym raporcie (przejście kontenera),\n" +
+            "- wyszukiwanie po id i usuwanie pojedynczych pomiarów: NIE występują.\n\n" +
+            "Który kontener jest najlepszy?",
+        en: school
+          ? "A school grading system keeps test grades. Each object is a `Grade(subject, value)` — the same subject may appear many times and THAT is correct (every grade is a separate entry).\n" +
+            "Operations:\n\n" +
+            "- `add(grade)` — adding a grade: often,\n" +
+            "- `report()` — a full walk over the container and a printout of grades SORTED by subject: often (on every report),\n" +
+            "- computing the average: with every report (a plain walk),\n" +
+            "- lookup by id and removing single grades: do NOT occur.\n\n" +
+            "Which container is the best choice?"
+          : "A server-monitoring system keeps response times. Each object is a `Sample(serverId, latencyMs)` — the same server may appear many times and THAT is correct (every measurement is a separate entry).\n" +
+            "Operations:\n\n" +
+            "- `add(sample)` — adding a measurement: very often (thousands per second),\n" +
+            "- `report()` — a full walk and a printout of times SORTED by server: often,\n" +
+            "- computing the average and the maximum: with every report (a walk over the container),\n" +
+            "- lookup by id and removing single measurements: do NOT occur.\n\n" +
+            "Which container is the best choice?",
+      },
+      code: null,
+      answer: {
+        kind: "single",
+        options: [
+          opt(
+            "set",
+            "`set` — odrzuca duplikaty: drugie i kolejne wystąpienia tej samej pary znikną, a raport i średnia ich potrzebują",
+            "`set` — rejects duplicates: the second and later occurrences of the same pair disappear, and the report and the average need them",
+          ),
+          opt(
+            "mset",
+            "`multiset` — drzewo z duplikatami: wstawienie O(log n) od razu utrzymuje porządek, a raport i statystyki to zwykłe przejście",
+            "`multiset` — tree with duplicates: an O(log n) insert keeps the order immediately, and the report and stats are a plain walk",
+          ),
+          opt(
+            "vector",
+            "`vector` — tablica: dodanie tanie, ale każdy raport wymaga sortowania O(n log n)",
+            "`vector` — array: cheap inserts, but every report requires an O(n log n) sort",
+          ),
+          opt(
+            "umap",
+            "`unordered_map` — brak porządku: raport musiałby się sortować, a mapę płaci się za wartość, której nikt nie czyta",
+            "`unordered_map` — no order: the report would have to be sorted, and a map is paid for a value nobody reads",
+          ),
+        ],
+        correctId: "mset",
+      },
+      explanation: {
+        pl:
+          "Porządek + DUPLIKATY + statystyki (średnia, raport) bez wyszukiwania → `multiset`: wstawienie O(log n) od razu trzyma sort, " +
+          "a przejście kontenera liczy statystyki bez sortowania. `set` odrzuca duplikaty — to inna semantyka niż „każdy pomiar osobno”; " +
+          "`vector` oszczędza na wstawieniu, ale płaci sortowaniem przy każdym raporcie; `unordered_map` nie ma porządku w ogóle. " +
+          "Gdyby pary miały być unikalne i tylko liczone — `map` z licznikiem.",
+        en:
+          "Order + DUPLICATES + statistics (average, report) without lookup → `multiset`: an O(log n) insert keeps the order immediately, " +
+          "and walking the container computes stats without sorting. `set` rejects duplicates — different semantics than “every measurement on its own”; " +
+          "`vector` saves on inserts but pays with a sort on every report; `unordered_map` has no order at all. " +
+          "If the pairs had to be unique and merely counted — a `map` with counters.",
+      },
+    };
+  },
+};
+
+// --- sequence-choice: zmiana kolejności w znane miejsce (splice) ------------
+
+const reorderMid: TaskVariant = {
+  id: "containers.seq.reorder.mid",
+  archetype: "sequence-choice",
+  domain: "sequence",
+  level: "mid",
+  constraint: "reorder-by-iterator",
+  paramSpace: 2, // domena ∈ {playlist muzyczna, album zdjęciowy}
+  build: (rng) => {
+    const music = rng() < 0.5;
+    return {
+      archetype: "sequence-choice",
+      domain: "sequence",
+      level: "mid",
+      constraint: "reorder-by-iterator",
+      question: {
+        pl: music
+          ? "Edytor playlist przestawia utwory w nową kolejność. Użytkownik często przenosi utwór w inne miejsce listy — znamy iterator do miejsca źródłowego i do miejsca docelowego.\n" +
+            "Operacje:\n\n" +
+            "- `move(fromIter, toIter)` — przeniesienie utworu w inne miejsce: bardzo często,\n" +
+            "- `insertAt(iter, track)` — wstawienie utworu w znane miejsce: często,\n" +
+            "- dostęp po indeksie i wyszukiwanie po id: NIE występują;\n" +
+            "- moduł podglądu trzyma WSKAŹNIKI do utworów podczas edycji — nie mogą zwisnąć.\n\n" +
+            "Który kontener jest najlepszy?"
+          : "Edytor albumu zdjęciowego przestawia kadry w nową kolejność. Użytkownik często przenosi kadrę w inne miejsce albumu — znamy iterator do miejsca źródłowego i docelowego.\n" +
+            "Operacje:\n\n" +
+            "- `move(fromIter, toIter)` — przeniesienie kadru: bardzo często,\n" +
+            "- `insertAt(iter, photo)` — wstawienie kadru w znane miejsce: często,\n" +
+            "- dostęp po indeksie i wyszukiwanie po id: NIE występują;\n" +
+            "- moduł podglądu trzyma WSKAŹNIKI do kadrów podczas edycji — nie mogą zwisnąć.\n\n" +
+            "Który kontener jest najlepszy?",
+        en: music
+          ? "A playlist editor rearranges tracks into a new order. The user often moves a track to another spot in the list — we hold an iterator to the source spot and to the target spot.\n" +
+            "Operations:\n\n" +
+            "- `move(fromIter, toIter)` — moving a track elsewhere: very often,\n" +
+            "- `insertAt(iter, track)` — inserting a track at a known spot: often,\n" +
+            "- indexed access and lookup by id: do NOT occur;\n" +
+            "- the preview module holds POINTERS to tracks during editing — they must not dangle.\n\n" +
+            "Which container is the best choice?"
+          : "A photo-album editor rearranges photos into a new order. The user often moves a photo to another spot in the album — we hold an iterator to the source spot and the target spot.\n" +
+            "Operations:\n\n" +
+            "- `move(fromIter, toIter)` — moving a photo elsewhere: very often,\n" +
+            "- `insertAt(iter, photo)` — inserting a photo at a known spot: often,\n" +
+            "- indexed access and lookup by id: do NOT occur;\n" +
+            "- the preview module holds POINTERS to photos during editing — they must not dangle.\n\n" +
+            "Which container is the best choice?",
+      },
+      code: null,
+      answer: {
+        kind: "single",
+        options: [
+          opt(
+            "vector",
+            "`vector` — tablica: przeniesienie w środek to usunięcie + wstawienie z przesunięciem elementów (O(n)) i realokacja unieważnia wskaźniki",
+            "`vector` — array: moving to the middle is erase + insert with element shifting (O(n)) and reallocation invalidates pointers",
+          ),
+          opt(
+            "list",
+            "`list` — lista dwukierunkowa: `splice` przenosi węzły BEZ kopiowania, wstawienie w znane miejsce O(1), wskaźniki i iteratory zostają ważne",
+            "`list` — doubly-linked list: `splice` moves nodes WITHOUT copying, insert at a known spot O(1), pointers and iterators stay valid",
+          ),
+          opt(
+            "deque",
+            "`deque` — kontenery blokowe: wstawienie/usunięcie w środku O(n), brak trwałych wskaźników do elementów",
+            "`deque` — chunked containers: middle insert/erase O(n), no stable pointers to elements",
+          ),
+          opt(
+            "map",
+            "`map` — drzewo klucz→wartość: narzuca porządek po kluczu i unikalne klucze — kolejność to kolejność edycji, nie klucz",
+            "`map` — key→value tree: imposes key order and unique keys — the order here is the editing order, not a key",
+          ),
+        ],
+        correctId: "list",
+      },
+      explanation: {
+        pl:
+          "Kluczowe jest „przenoszenie w znane miejsce”: mamy iteratory do źródła i celu, więc `list` robi to przez `splice` — " +
+          "przeniesienie węzłów bez kopiowania elementów, w O(1). `vector` przesuwa elementy i realokuje (wskaźniki zwisają); " +
+          "`deque` też przesuwa w środku (O(n)); `map` narzuca porządek kluczowy, a tutaj liczy się kolejność edycji.",
+        en:
+          "The key is “moving to a known spot”: we hold iterators to the source and the target, so `list` does it via `splice` — " +
+          "moving nodes without copying elements, in O(1). `vector` shifts elements and reallocates (pointers dangle); " +
+          "`deque` also shifts in the middle (O(n)); `map` imposes key order, but here the editing order is what counts.",
+      },
+    };
+  },
+};
+
+// --- scenario-choice: tabela routingu (najdłuższy pasujący prefiks = zakres) -
+
+const routingSenior: TaskVariant = {
+  id: "containers.scenario.routing.senior",
+  archetype: "scenario-choice",
+  domain: "scenario",
+  level: "senior",
+  constraint: "prefix-range-lookup",
+  paramSpace: 2, // domena ∈ {tablica routingu IP, reguły uprawnień ze ścieżek}
+  build: (rng) => {
+    const ip = rng() < 0.5;
+    return {
+      archetype: "scenario-choice",
+      domain: "scenario",
+      level: "senior",
+      constraint: "prefix-range-lookup",
+      question: {
+        pl: ip
+          ? "Router utrzymuje tablicę routingu. Każdy obiekt to `Route(prefix, nextHop, metric)` — pod kluczem `prefix` (np. `10.0.0.0/8`) trzymana jest trasa.\n" +
+            "Operacje:\n\n" +
+            "- `lookup(ip)` — znalezienie NAJDŁUŻSZEGO pasującego prefiksu dla adresu (w porządku prefiksów to zapytanie zakresowe): bardzo często (tysiące na sekundę),\n" +
+            "- `update(prefix, route)` — dodanie lub zmiana trasy: często,\n" +
+            "- `remove(prefix)` — usunięcie trasy: rzadko,\n\n" +
+            "Prefiksy unikalne; pełna iteracja po tabeli: rzadko (audyt).\n" +
+            "Który kontener jest najlepszy?"
+          : "System uprawnień trzyma reguły dla ścieżek. Każdy obiekt to `Rule(pathPrefix, role, allow)` — pod kluczem prefiksem ścieżki trzymana jest reguła.\n" +
+            "Operacje:\n\n" +
+            "- `lookup(path)` — znalezienie reguły dla ścieżki: najdłuższy pasujący prefiks (w porządku prefiksów to zapytanie zakresowe): bardzo często,\n" +
+            "- `update(prefix, rule)` — dodanie lub zmiana reguły: często,\n" +
+            "- `remove(prefix)` — usunięcie reguły: rzadko,\n\n" +
+            "Prefiksy unikalne; pełna iteracja: rzadko (audyt).\n" +
+            "Który kontener jest najlepszy?",
+        en: ip
+          ? "A router maintains a routing table. Each object is a `Route(prefix, nextHop, metric)` — the key `prefix` (e.g. `10.0.0.0/8`) maps to the route.\n" +
+            "Operations:\n\n" +
+            "- `lookup(ip)` — finding the LONGEST matching prefix for an address (in prefix order this is a range query): very often (thousands per second),\n" +
+            "- `update(prefix, route)` — adding or changing a route: often,\n" +
+            "- `remove(prefix)` — removing a route: rarely,\n\n" +
+            "Prefixes are unique; a full table walk: rare (audit).\n" +
+            "Which container is the best choice?"
+          : "An access-control system keeps rules for paths. Each object is a `Rule(pathPrefix, role, allow)` — the key is a path prefix mapping to the rule.\n" +
+            "Operations:\n\n" +
+            "- `lookup(path)` — finding the rule for a path: the longest matching prefix (in prefix order this is a range query): very often,\n" +
+            "- `update(prefix, rule)` — adding or changing a rule: often,\n" +
+            "- `remove(prefix)` — removing a rule: rarely,\n\n" +
+            "Prefixes are unique; a full walk: rare (audit).\n" +
+            "Which container is the best choice?",
+      },
+      code: null,
+      answer: {
+        kind: "single",
+        options: [
+          opt(
+            "umap",
+            "`unordered_map` — hasz: O(1) po DOKŁADNYM kluczu, ale „najdłuższy pasujący prefiks” to zapytanie ZAKRESOWE — bez porządku degraduje się do przeglądu",
+            "`unordered_map` — hash: O(1) for an EXACT key, but “the longest matching prefix” is a RANGE query — without order it degrades to a scan",
+          ),
+          opt(
+            "map",
+            "`map` — drzewo uporządkowane: dokładne wyszukiwanie O(log n) ORAZ zakresy przez `lower_bound`/`upper_bound` w O(log n + k) — najdłuższy prefiks to zakres",
+            "`map` — ordered tree: exact lookup O(log n) AND ranges via `lower_bound`/`upper_bound` in O(log n + k) — the longest prefix is a range",
+          ),
+          opt(
+            "vector",
+            "`vector` — tablica: każde `lookup` to przeglądanie wszystkich tras (O(n))",
+            "`vector` — array: every `lookup` scans all routes (O(n))",
+          ),
+          opt(
+            "set",
+            "`set` — drzewo unikalnych kluczy: zakresy by działały, ale nie ma gdzie trzymać trasy ani reguły — a potrzebujemy wartości",
+            "`set` — tree of unique keys: ranges would work, but nowhere to store the route or the rule — and we need values",
+          ),
+        ],
+        correctId: "map",
+      },
+      explanation: {
+        pl:
+          "„Najdłuższy pasujący prefiks” to zapytanie ZAKRESOWE w porządku prefiksów — `map` robi je przez `lower_bound`/`upper_bound` " +
+          "w O(log n + k), a dokładne wyszukiwanie po kluczu to O(log n). `unordered_map` ma O(1) po dokładnym kluczu, ale rodzina prefiksów " +
+          "pasujących do adresu wymaga porządku — bez niego pełny przegląd. `set` nie ma gdzie trzymać wartości (trasa, reguła). " +
+          "To ten sam mechanizm co zapytania zakresowe na znacznikach czasu — tylko kluczem jest prefiks, nie czas.",
+        en:
+          "“The longest matching prefix” is a RANGE query in prefix order — `map` does it via `lower_bound`/`upper_bound` " +
+          "in O(log n + k), and exact lookup by key is O(log n). `unordered_map` has O(1) for an exact key, but the family of prefixes " +
+          "matching an address requires order — without it, a full scan. `set` has nowhere to store the value (the route, the rule). " +
+          "It is the same mechanism as range queries on timestamps — only the key is a prefix instead of time.",
+      },
+    };
+  },
+};
+
+// --- scenario-choice: store dużej przepustowości (średnie O(1) wystarcza) -----
+
+const storeSenior: TaskVariant = {
+  id: "containers.scenario.store.senior",
+  archetype: "scenario-choice",
+  domain: "scenario",
+  level: "senior",
+  constraint: "throughput-average-ok",
+  paramSpace: 2, // domena ∈ {sesje użytkowników, flagi funkcji}
+  build: (rng) => {
+    const sessions = rng() < 0.5;
+    return {
+      archetype: "scenario-choice",
+      domain: "scenario",
+      level: "senior",
+      constraint: "throughput-average-ok",
+      question: {
+        pl: sessions
+          ? "Serwer aplikacji trzyma sesje użytkowników w pamięci. Pod kluczem `userId` trzymana jest sesja.\n" +
+            "Operacje:\n\n" +
+            "- `get(userId)` — odczyt sesji przy KAŻDYM żądaniu: bardzo często (miliony na godzinę),\n" +
+            "- `put(userId, session)` — dodanie lub podmiana sesji: bardzo często,\n" +
+            "- `evict(userId)` — usunięcie wygasłej sesji: często,\n\n" +
+            "Klucze unikalne; kolejność nie ma znaczenia; NIE MA twardego wymogu czasu — liczy się przepustowość średnia, " +
+            "przypadek najgorszy nie jest analizowany (brak systemów czasu rzeczywistego).\n" +
+            "Który kontener jest najlepszy?"
+          : "System flag funkcji (feature flags) trzyma ustawienia. Pod kluczem `name` trzymana jest flaga.\n" +
+            "Operacje:\n\n" +
+            "- `get(name)` — odczyt flagi przy KAŻDYM żądaniu (decyzja, czy funkcja jest włączona): bardzo często,\n" +
+            "- `put(name, flag)` — dodanie lub zmiana flagi: często,\n" +
+            "- `evict(name)` — usunięcie wycofanej flagi: rzadko,\n\n" +
+            "Klucze unikalne; kolejność nie ma znaczenia; NIE MA twardego wymogu czasu — wystarczy średnie O(1). " +
+            "Przypadek najgorszy nie jest analizowany.\n" +
+            "Który kontener jest najlepszy?",
+        en: sessions
+          ? "An application server keeps user sessions in memory. The key `userId` maps to the session.\n" +
+            "Operations:\n\n" +
+            "- `get(userId)` — reading the session on EVERY request: very often (millions per hour),\n" +
+            "- `put(userId, session)` — adding or replacing a session: very often,\n" +
+            "- `evict(userId)` — removing an expired session: often,\n\n" +
+            "Keys are unique; order does not matter; there is NO hard time requirement — average throughput is what counts, " +
+            "the worst case is not analyzed (no real-time systems).\n" +
+            "Which container is the best choice?"
+          : "A feature-flag system keeps the settings. The key `name` maps to the flag.\n" +
+            "Operations:\n\n" +
+            "- `get(name)` — reading the flag on EVERY request (deciding whether a feature is on): very often,\n" +
+            "- `put(name, flag)` — adding or changing a flag: often,\n" +
+            "- `evict(name)` — removing a retired flag: rarely,\n\n" +
+            "Keys are unique; order does not matter; there is NO hard time requirement — average O(1) suffices. " +
+            "The worst case is not analyzed.\n" +
+            "Which container is the best choice?",
+      },
+      code: null,
+      answer: {
+        kind: "single",
+        options: [
+          opt(
+            "umap",
+            "`unordered_map` — tablica haszująca: O(1) ŚREDNIO na get/put/evict — przy braku wymogu gwarancji daje najlepszą przepustowość",
+            "`unordered_map` — hash table: O(1) ON AVERAGE for get/put/evict — with no guarantee requirement it gives the best throughput",
+          ),
+          opt(
+            "map",
+            "`map` — drzewo zrównoważone: gwarantowane O(log n), ale płaci się za granicę, której nikt nie żąda, i za porządek, którego nikt nie czyta",
+            "`map` — balanced tree: guaranteed O(log n), but you pay for a bound nobody asks for and an order nobody reads",
+          ),
+          opt(
+            "vector",
+            "`vector` — tablica: wyszukiwanie po kluczu to przeglądanie (O(n))",
+            "`vector` — array: lookup by key is a scan (O(n))",
+          ),
+          opt(
+            "list",
+            "`list` — lista: to samo — O(n) na wyszukiwanie po kluczu",
+            "`list` — list: the same — O(n) for lookup by key",
+          ),
+        ],
+        correctId: "umap",
+      },
+      explanation: {
+        pl:
+          "Skoro wymagana jest PRZEPUSTOWNOŚĆ średnia, a nie gwarancja przypadku najgorszego — tablica haszująca wygrywa: " +
+          "O(1) średnio na każdą z trzech gorących operacji. `map` daje gwarancję O(log n) dla KAŻDEJ operacji, ale tutaj nikt o nią nie prosi — " +
+          "płacilibyśmy za granicę i porządek, których scenario nie używa. To lustrzane odbicie zadania o sterowniku w czasie rzeczywistym: " +
+          "tam twardy wymóg czasu wybiera drzewo, tutaj przepustowość wybiera hasz.",
+        en:
+          "Since average THROUGHPUT is what is required, not a worst-case guarantee — the hash table wins: " +
+          "O(1) on average for each of the three hot operations. `map` gives a guaranteed O(log n) for EVERY operation, but here nobody asks for it — " +
+          "we would pay for a bound and an order the scenario does not use. It is the mirror image of the real-time controller task: " +
+          "there a hard time requirement picks the tree, here throughput picks the hash.",
+      },
+    };
+  },
+};
+
+// --- sequence-choice: pula encji (dostęp po indeksie + usuwanie przez zamianę)
+
+const entityPoolSenior: TaskVariant = {
+  id: "containers.seq.pool.senior",
+  archetype: "sequence-choice",
+  domain: "sequence",
+  level: "senior",
+  constraint: "index-erase-swap",
+  paramSpace: 2, // domena ∈ {system cząstek, encje gry}
+  build: (rng) => {
+    const particles = rng() < 0.5;
+    return {
+      archetype: "sequence-choice",
+      domain: "sequence",
+      level: "senior",
+      constraint: "index-erase-swap",
+      question: {
+        pl: particles
+          ? "System cząstek symuluje wybuch. Każdy obiekt to `Particle(pos, velocity, life)` — kolejność NIE ma znaczenia (wszystkie cząstki są równorzędne).\n" +
+            "Operacje:\n\n" +
+            "- `spawn()` — dodanie cząstki: bardzo często (tysiące na klatkę),\n" +
+            "- `at(i)` — dostęp po INDEKSIE do cząstki numer i (renderowanie, kolizje): BARDZO często,\n" +
+            "- `kill(i)` — zabicie cząstki POD INDEKSEM i (znamy jej indeks, nie iterator): często,\n" +
+            "- wyszukiwanie po id: NIE występuje.\n\n" +
+            "Który kontener jest najlepszy?"
+          : "Farma obiektów gry trzyma aktywne encje. Każdy obiekt to `Entity(id, type, state)` — kolejność NIE ma znaczenia.\n" +
+            "Operacje:\n\n" +
+            "- `spawn()` — dodanie encji: bardzo często,\n" +
+            "- `at(i)` — dostęp po INDEKSIE do encji numer i (logika tury, siatka sąsiedztwa): BARDZO często,\n" +
+            "- `kill(i)` — usunięcie encji POD INDEKSEM i: często,\n" +
+            "- wyszukiwanie po id: NIE występuje.\n\n" +
+            "Który kontener jest najlepszy?",
+        en: particles
+          ? "A particle system simulates an explosion. Each object is a `Particle(pos, velocity, life)` — order does NOT matter (all particles are equal).\n" +
+            "Operations:\n\n" +
+            "- `spawn()` — adding a particle: very often (thousands per frame),\n" +
+            "- `at(i)` — INDEXED access to particle number i (rendering, collisions): VERY often,\n" +
+            "- `kill(i)` — killing the particle AT INDEX i (we know its index, not an iterator): often,\n" +
+            "- lookup by id: does NOT occur.\n\n" +
+            "Which container is the best choice?"
+          : "A game object farm holds active entities. Each object is an `Entity(id, type, state)` — order does NOT matter.\n" +
+            "Operations:\n\n" +
+            "- `spawn()` — adding an entity: very often,\n" +
+            "- `at(i)` — INDEXED access to entity number i (turn logic, neighbor grid): VERY often,\n" +
+            "- `kill(i)` — removing the entity AT INDEX i: often,\n" +
+            "- lookup by id: does NOT occur.\n\n" +
+            "Which container is the best choice?",
+      },
+      code: null,
+      answer: {
+        kind: "single",
+        options: [
+          opt(
+            "vector",
+            "`vector` — tablica: `at(i)` w O(1), a `kill(i)` przez wymianę z ostatnim elementem i `pop_back` razem w O(1) — o ile kolejność nie ma znaczenia",
+            "`vector` — array: `at(i)` in O(1), and `kill(i)` via swap with the last element plus `pop_back` together in O(1) — as long as order does not matter",
+          ),
+          opt(
+            "list",
+            "`list` — lista dwukierunkowa: `kill` mając iterator to O(1), ale `at(i)` to przeglądanie (O(n)) — a dostęp po indeksie jest GORĄCY",
+            "`list` — doubly-linked list: `kill` with an iterator is O(1), but `at(i)` is a scan (O(n)) — and indexed access is the HOT operation",
+          ),
+          opt(
+            "deque",
+            "`deque` — kontenery blokowe: dostęp po indeksie jest, ale `kill` w środku przesuwa elementy (O(n))",
+            "`deque` — chunked containers: indexed access exists, but `kill` in the middle shifts elements (O(n))",
+          ),
+          opt(
+            "map",
+            "`map` — drzewo klucz→wartość: indeksów nie da się trzymać jako stabilnych kluczy, a porządek kluczowy jest zbędny",
+            "`map` — key→value tree: indices cannot be kept as stable keys, and key order is unnecessary",
+          ),
+        ],
+        correctId: "vector",
+      },
+      explanation: {
+        pl:
+          "Kluczowy jest GORĄCY dostęp po INDEKSIE: `vector` daje `at(i)` w O(1), a usunięcie „pod indeksem i” robimy przez swap-and-pop — " +
+          "wymiana z ostatnim elementem i `pop_back`, razem O(1) — pod warunkiem, że KOLEJNOŚĆ NIE MA ZNACZENIA (co tu spełnione). " +
+          "`list` usuwa w O(1) mając iterator, ale jego dostęp po indeksie to O(n) — przy gorącym `at(i)` to dyskwalifikuje; " +
+          "`deque` usuwa w środku przez przesunięcie (O(n)); `map` nie ma stabilnych indeksów. To druga strona dylematu „list vs vector”: " +
+          "tam wygrywa list, gdy gorące jest usuwanie W znane MIEJSCE (iterator); tutaj — vector, gdy gorące jest USUWANIE POD INDEKSEM " +
+          "i dostęp po nim.",
+        en:
+          "The key is the HOT INDEXED access: `vector` gives `at(i)` in O(1), and “erase at index i” is done via swap-and-pop — " +
+          "swap with the last element plus `pop_back`, together O(1) — provided ORDER DOES NOT MATTER (which holds here). " +
+          "`list` erases in O(1) with an iterator, but its indexed access is O(n) — with a hot `at(i)` that disqualifies it; " +
+          "`deque` erases in the middle by shifting (O(n)); `map` has no stable indices. It is the other side of the “list vs vector” dilemma: " +
+          "there list wins when erasing at a KNOWN SPOT (iterator) is hot; here — vector, when erasing AT AN INDEX " +
+          "and indexed access are hot.",
+      },
+    };
+  },
+};
+
+// --- scenario-choice: tłumaczenie w obie strony (dwie tablice haszujące) -----
+
+const shortenerSenior: TaskVariant = {
+  id: "containers.scenario.shortener.senior",
+  archetype: "scenario-choice",
+  domain: "scenario",
+  level: "senior",
+  constraint: "bidirectional-lookup",
+  paramSpace: 2, // domena ∈ {skracacz linków, indeks książki}
+  build: (rng) => {
+    const links = rng() < 0.5;
+    return {
+      archetype: "scenario-choice",
+      domain: "scenario",
+      level: "senior",
+      constraint: "bidirectional-lookup",
+      question: {
+        pl: links
+          ? "Skracacz linków tłumaczy krótki kod na pełny adres ORAZ pełny adres na kod (panel statystyk pokazuje, które adresy mają kody).\n" +
+            "Operacje:\n\n" +
+            "- `resolve(code)` — tłumaczenie kodu na pełny adres: bardzo często,\n" +
+            "- `findByUrl(url)` — znalezienie kodu po pełnym adresie: bardzo często,\n" +
+            "- `shorten(url)` — wygenerowanie kodu i zapisanie w obie strony: często,\n" +
+            "- `remove(code)` — usunięcie wpisu: rzadko,\n\n" +
+            "Klucze unikalne w każdym kierunku; kolejność nie ma znaczenia.\n" +
+            "Który kontener (lub para kontenerów) jest najlepszy?"
+          : "Indeks książki tłumaczy hasło na numery stron ORAZ numer strony na hasła (rejestr haseł).\n" +
+            "Operacje:\n\n" +
+            "- `find(term)` — znalezienie wszystkich stron dla hasła: bardzo często,\n" +
+            "- `findPages(page)` — znalezienie wszystkich haseł dla strony: bardzo często,\n" +
+            "- `add(term, page)` — dopisanie wpisu: często,\n" +
+            "- `remove(term, page)` — usunięcie wpisu: rzadko,\n\n" +
+            "Kolejność nie ma znaczenia (rejestr sortowany przy druku — rzadko).\n" +
+            "Który kontener (lub para kontenerów) jest najlepszy?",
+        en: links
+          ? "A link shortener translates a short code to a full URL AND a full URL back to a code (a statistics panel shows which URLs have codes).\n" +
+            "Operations:\n\n" +
+            "- `resolve(code)` — translating a code to a full URL: very often,\n" +
+            "- `findByUrl(url)` — finding the code by full URL: very often,\n" +
+            "- `shorten(url)` — generating a code and storing both directions: often,\n" +
+            "- `remove(code)` — removing an entry: rarely,\n\n" +
+            "Keys are unique in each direction; order does not matter.\n" +
+            "Which container (or pair of containers) is the best choice?"
+          : "A book index translates a term to page numbers AND a page number back to terms (an index register).\n" +
+            "Operations:\n\n" +
+            "- `find(term)` — finding all pages for a term: very often,\n" +
+            "- `findPages(page)` — finding all terms for a page: very often,\n" +
+            "- `add(term, page)` — adding an entry: often,\n" +
+            "- `remove(term, page)` — removing an entry: rarely,\n\n" +
+            "Order does not matter (a sorted register for printing — rare).\n" +
+            "Which container (or pair of containers) is the best choice?",
+      },
+      code: null,
+      answer: {
+        kind: "single",
+        options: [
+          opt(
+            "umap",
+            "`unordered_map` — jedna tablica haszująca: jeden kierunek (np. kod→adres) działa w O(1), ale drugi (adres→kod) wymaga przeglądu",
+            "`unordered_map` — a single hash table: one direction (e.g. code→URL) is O(1), but the other (URL→code) requires a scan",
+          ),
+          opt(
+            "dual",
+            "dwie tablice haszujące (po `unordered_map` w każdym kierunku): O(1) średnio w OBIE strony naraz",
+            "two hash tables (an `unordered_map` in each direction): O(1) on average BOTH ways at once",
+          ),
+          opt(
+            "map",
+            "`map` — drzewo w każdym kierunku: O(log n) w obie strony, plus porządek, którego nikt nie czyta",
+            "`map` — a tree in each direction: O(log n) both ways, plus an order nobody reads",
+          ),
+          opt(
+            "vector",
+            "`vector` + sortowanie i wyszukiwanie binarne: O(log n) na tłumaczenie, ale wstawienie z zachowaniem porządku to O(n)",
+            "`vector` + sorting and binary search: O(log n) per translation, but an order-preserving insert is O(n)",
+          ),
+        ],
+        correctId: "dual",
+      },
+      explanation: {
+        pl:
+          "Jedna tabela haszująca obsłuży tylko JEDEN kierunek — drugi wymaga przeglądu. Skoro oba kierunki są gorące, potrzebujemy DWÓCH tabel " +
+          "(po jednej na kierunek) — po `unordered_map` w każdej: O(1) średnio w obie strony. `map` w obu kierunkach działa, " +
+          "ale płaci O(log n) i porządkiem, którego nikt nie czyta. To przykład, gdy JEDEN kontener nie wystarcza — " +
+          "składamy dwie proste struktury zamiast jednej skomplikowanej.",
+        en:
+          "A single hash table serves only ONE direction — the other requires a scan. Since both directions are hot, we need TWO tables " +
+          "(one per direction) — an `unordered_map` in each: O(1) on average both ways. A `map` in both directions works, " +
+          "but pays O(log n) and an order nobody reads. This is the case where ONE container is not enough — " +
+          "we compose two simple structures instead of one complicated one.",
+      },
+    };
+  },
+};
+
+// --- membership-choice: kwantyle z duplikatami i usuwaniem wystąpienia -------
+
+const quantilesSenior: TaskVariant = {
+  id: "containers.map.quantiles.senior",
+  archetype: "membership-choice",
+  domain: "membership",
+  level: "senior",
+  constraint: "quantiles-plus-erase",
+  paramSpace: 2, // domena ∈ {czasy odpowiedzi, rating graczy}
+  build: (rng) => {
+    const latency = rng() < 0.5;
+    return {
+      archetype: "membership-choice",
+      domain: "membership",
+      level: "senior",
+      constraint: "quantiles-plus-erase",
+      question: {
+        pl: latency
+          ? "Monitoring liczy kwantyle czasów odpowiedzi (mediana, percentyl 95). Kontener trzyma SAME pomiary `latencyMs` — duplikaty są normalne (wiele prób, wiele serwerów).\n" +
+            "Operacje:\n\n" +
+            "- `add(ms)` — dodanie pomiaru: bardzo często,\n" +
+            "- `quantile(q)` — wyznaczenie kwantyla (przejście do pozycji q×n w porządku): często,\n" +
+            "- `dropOne(iter)` — usunięcie POJEDYNCZEGO wystąpienia pomiaru (korekta kalibracji; mamy iterator do miejsca): rzadko,\n\n" +
+            "Wyszukiwania po id nie ma; porządek jest wymagany.\n" +
+            "Który kontener jest najlepszy?"
+          : "System rankingów trzyma oceny umiejętności. Kontener trzyma SAME oceny `rating` — duplikaty są normalne (wielu graczy o tym samym ratingu).\n" +
+            "Operacje:\n\n" +
+            "- `add(rating)` — dodanie oceny: bardzo często,\n" +
+            "- `quantile(q)` — wyznaczenie percentyla („90% graczy ma niższy rating”; przejście do pozycji q×n): często,\n" +
+            "- `dropOne(iter)` — usunięcie POJEDYNCZEGO wystąpienia oceny (korekta; mamy iterator do miejsca): rzadko,\n\n" +
+            "Wyszukiwania po id nie ma; porządek jest wymagany.\n" +
+            "Który kontener jest najlepszy?",
+        en: latency
+          ? "Monitoring computes response-time quantiles (median, 95th percentile). The container holds ONLY the `latencyMs` measurements — duplicates are normal (many probes, many servers).\n" +
+            "Operations:\n\n" +
+            "- `add(ms)` — adding a measurement: very often,\n" +
+            "- `quantile(q)` — computing a quantile (walking to position q×n in order): often,\n" +
+            "- `dropOne(iter)` — removing a SINGLE occurrence of a measurement (calibration fix; we hold an iterator to the spot): rarely,\n\n" +
+            "There is no lookup by id; order is required.\n" +
+            "Which container is the best choice?"
+          : "A ranking system keeps skill ratings. The container holds ONLY the `rating` values — duplicates are normal (many players at the same rating).\n" +
+            "Operations:\n\n" +
+            "- `add(rating)` — adding a rating: very often,\n" +
+            "- `quantile(q)` — computing a percentile (“90% of players rate lower”; walking to position q×n): often,\n" +
+            "- `dropOne(iter)` — removing a SINGLE occurrence of a rating (a correction; we hold an iterator to the spot): rarely,\n\n" +
+            "There is no lookup by id; order is required.\n" +
+            "Which container is the best choice?",
+      },
+      code: null,
+      answer: {
+        kind: "single",
+        options: [
+          opt(
+            "set",
+            "`set` — odrzuca duplikaty: percentyle potrzebują WSZYSTKICH wystąpień, a `set` je zgubi",
+            "`set` — rejects duplicates: percentiles need ALL occurrences, and `set` would lose them",
+          ),
+          opt(
+            "mset",
+            "`multiset` — drzewo z duplikatami: porządek za darmo, `lower_bound` schodzi do pozycji percentyla w O(log n + k), `erase(iter)` usuwa pojedyncze wystąpienie",
+            "`multiset` — tree with duplicates: order for free, `lower_bound` walks to the percentile position in O(log n + k), `erase(iter)` removes a single occurrence",
+          ),
+          opt(
+            "vector",
+            "`vector` — tablica: `quantile` wymaga sortowania O(n log n) przy każdym wyznaczeniu (albo utrzymywania posortowania przy wstawieniu — O(n))",
+            "`vector` — array: `quantile` requires an O(n log n) sort on every computation (or keeping it sorted on insert — O(n))",
+          ),
+          opt(
+            "umap",
+            "`unordered_map` — brak porządku: kwantyle stałyby się pełnym przeglądem plus sortowaniem",
+            "`unordered_map` — no order: quantiles would become a full scan plus a sort",
+          ),
+        ],
+        correctId: "mset",
+      },
+      explanation: {
+        pl:
+          "Kwantyle wymagają PORZĄDKU i dane mają DUPLIKATY — to dokładnie grunt `multiset`: porządek utrzymuje wstawienie, " +
+          "`lower_bound` schodzi do pozycji percentyla w O(log n + k), a `erase(iterator)` usuwa pojedyncze wystąpienie bez przeszukiwania. " +
+          "`set` zgubi powtórzenia (to inna semantyka niż „każdy pomiar osobno”); `vector` płaci sortowaniem przy każdym wyznaczeniu kwantyla; " +
+          "`unordered_map` nie ma porządku w ogóle.",
+        en:
+          "Quantiles require ORDER and the data has DUPLICATES — that is exactly `multiset` territory: inserts keep the order, " +
+          "`lower_bound` walks to the percentile position in O(log n + k), and `erase(iterator)` removes a single occurrence without a search. " +
+          "`set` would lose the repetitions (different semantics than “every measurement on its own”); `vector` pays for a sort on every quantile; " +
+          "`unordered_map` has no order at all.",
+      },
+    };
+  },
+};
+
+// ---------------------------------------------------------------------------
 // Rejestr + pojemność (PLAN.md §3: zliczyć kombinacje)
 // ---------------------------------------------------------------------------
 
@@ -1329,6 +2714,25 @@ export const CONTAINERS_VARIANTS: TaskVariant[] = [
   schedulerMid,
   realtimeSenior,
   rangesSenior,
+  // poszerzenie 14.12.2026 — po 5 wariantów na poziom (jedenasty blok PLAN.md)
+  // junior
+  responseCacheJunior,
+  telemetryRecorderJunior,
+  invoiceRegisterJunior,
+  oneTimeTokenJunior,
+  fifoBufferJunior,
+  // mid
+  warehouseMid,
+  slidingWindowMid,
+  countersMid,
+  gradesMid,
+  reorderMid,
+  // senior
+  routingSenior,
+  storeSenior,
+  entityPoolSenior,
+  shortenerSenior,
+  quantilesSenior,
 ];
 
 /** Liczba kombinacji: warianty × przestrzeń ich parametrów. */

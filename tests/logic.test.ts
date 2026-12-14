@@ -275,9 +275,9 @@ test("hasGenerator: wszystkie 3 kategorie MVP; nieznana = false", () => {
   assert.equal(hasGenerator("nieznana"), false);
 });
 
-test("combinationCount: pojemność puli wg PLAN §3 (58 + 31 + 13 = 102)", () => {
+test("combinationCount: pojemność puli wg PLAN §3 (58 + 61 + 13 = 132)", () => {
   assert.equal(combinationCount("threads"), 58);
-  assert.equal(combinationCount("containers"), 31);
+  assert.equal(combinationCount("containers"), 61);
   assert.equal(combinationCount("ai-prompting"), 13);
   assert.equal(combinationCount("nieznana"), 0);
 });
@@ -316,8 +316,8 @@ test("różne ziarna dają różne ciągi (zależność od ziarna sesji)", () =>
 });
 
 test("antypowtórki: pierwsze V wariantów poziomu są rozłączne", () => {
-  // V = liczba wariantów na poziom (po poszerzeniu 14.12: threads 10,
-  // containers 5, ai 3).
+  // V = liczba wariantów na poziom (po poszerzeniach 14.12: threads 10,
+  // containers 10, ai 3).
   const distinctFirst = (cat: string, level: Level, count: number): void => {
     const runner = createRunner({ seed: 999 }, cat);
     const seen = new Set<string>();
@@ -329,9 +329,10 @@ test("antypowtórki: pierwsze V wariantów poziomu są rozłączne", () => {
     assert.equal(seen.size, count, `${cat}/${level}: ${seen.size}/${count} rozłącznych`);
   };
   distinctFirst("threads", "junior", 10);
-  distinctFirst("containers", "junior", 5);
+  distinctFirst("containers", "junior", 10);
   distinctFirst("ai-prompting", "junior", 3);
   distinctFirst("threads", "senior", 10);
+  distinctFirst("containers", "senior", 10);
 });
 
 test("issuedCount rośnie z każdym wydaniem", () => {
