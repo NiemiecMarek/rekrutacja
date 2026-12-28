@@ -39,6 +39,7 @@ Od zaznaczonych checkboxów zależy, jaka pula pytań zostanie kandydatowi zapro
   - pozostałe zagadnienia, m.in. sztuczna inteligencja — około 20 pytań.
 - Część pytań napisze sam Marek, część wygeneruje sztuczna inteligencja.
 - Pytanie 1 (kontenery): klasę `Connection` pokazuje się jako kod — fragment pliku nagłówkowego `.h` z doxygenem — zamiast opisu słownego (decyzja Marka 28.12.2026: czytelniejsze). Dwie metody publiczne (`LastActivity()`, `GetStatus()`), sekcja private ze zmiennymi `lastTime_`, `status_` i prywatną `SetStatus()` aktualizującą czas do bieżącego i status.
+- Pytanie 1 jest interaktywne: kolorowanie składni C++ (highlight.js, motif jasny i ciemny), odpowiedzi a/b/c/d jako wybór pojedynczy (radio), przycisk „Sprawdź odpowiedź" (pokazuje, czy odpowiedź jest poprawna, i podświetla poprawną opcję) oraz wygaszony przycisk „Dalej" (uaktywni się wraz z pytaniem 2).
 
 ## Rozwój projektu — krok po kroku (ustalenia z 28.12.2026)
 
