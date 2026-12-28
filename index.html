@@ -29,6 +29,8 @@
     background: #eef4ff; border: 1px solid #d5e2f7;
   }
   .summary strong { display: block; margin-bottom: 4px; }
+  .nav { margin-top: 28px; }
+  .nav a { color: #2b6cb0; text-decoration: none; }
   @media (prefers-color-scheme: dark) {
     body { background: #16181d; color: #e8e8e8; }
     .intro { color: #aaa; }
@@ -36,6 +38,7 @@
     .item.disabled { background: #222; }
     .hint { color: #999; }
     .summary { background: #1d2736; border-color: #2c3a50; }
+    .nav a { color: #7fb3f0; }
   }
 </style>
 </head>
@@ -69,6 +72,8 @@
     <strong>Twoje zaznaczenia</strong>
     <span id="summary-text">brak — pula pytań jeszcze nie wybrana</span>
   </div>
+
+  <p class="nav"><a href="pytania.html">Przejdź do pytań (kontenery) →</a></p>
 
 <script>
   const boxes = Array.from(document.querySelectorAll('.item input[type=checkbox]:not(:disabled)'));
