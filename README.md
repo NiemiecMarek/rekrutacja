@@ -41,8 +41,8 @@ Od zaznaczonych checkboxów zależy, jaka pula pytań zostanie kandydatowi zapro
 
 ## Rozwój projektu — krok po kroku (ustalenia z 28.12.2026)
 
-1. Teraz: tylko ten draft — bez planu i bez kodu.
-2. Potem: prosta strona internetowa, na której można wyklikać rzeczy z pierwszej strony.
+1. Draft README — gotowy.
+2. Prosta strona internetowa, na której można wyklikać rzeczy z pierwszej strony — pierwsza wersja gotowa: `index.html` (statyczny HTML: kod/C++ na szaro + 3 checkboxy, podsumowanie zaznaczeń; przetestowane w przeglądarce 28.12.2026).
 3. Później: Marek zaczyna robić pojedyncze przykłady zadań i je opisywać.
 4. Powolutku, krok po kroku, projekt będzie się rozwijał w tym kierunku.
 
