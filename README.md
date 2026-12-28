@@ -38,6 +38,7 @@ Od zaznaczonych checkboxów zależy, jaka pula pytań zostanie kandydatowi zapro
   - architektura — około 30–40 pytań,
   - pozostałe zagadnienia, m.in. sztuczna inteligencja — około 20 pytań.
 - Część pytań napisze sam Marek, część wygeneruje sztuczna inteligencja.
+- Pytanie 1 (kontenery): klasę `Connection` pokazuje się jako kod — fragment pliku nagłówkowego `.h` z doxygenem — zamiast opisu słownego (decyzja Marka 28.12.2026: czytelniejsze). Dwie metody publiczne (`LastActivity()`, `GetStatus()`), sekcja private ze zmiennymi `lastTime_`, `status_` i prywatną `SetStatus()` aktualizującą czas do bieżącego i status.
 
 ## Rozwój projektu — krok po kroku (ustalenia z 28.12.2026)
 

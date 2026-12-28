@@ -33,12 +33,19 @@
   .opts { margin: 6px 0 0; padding-left: 22px; }
   .opts li { margin-bottom: 4px; }
   .hint { font-size: 0.85rem; color: #777; }
+  pre.codeblock {
+    background: #f6f8fa; border: 1px solid #ddd; border-radius: 8px;
+    padding: 12px 14px; overflow-x: auto; margin: 12px 0;
+    font-size: 0.82rem; line-height: 1.5;
+  }
+  pre.codeblock code { font-size: 1em; }
   @media (prefers-color-scheme: dark) {
     body { background: #16181d; color: #e8e8e8; }
     .intro, .hint { color: #999; }
     .nav a { color: #7fb3f0; }
     .question { border-color: #333; }
     .badge { color: #e0c060; background: #3a3220; border-color: #5a4a20; }
+    pre.codeblock { background: #1e2128; border-color: #333; }
   }
 </style>
 </head>
@@ -50,11 +57,40 @@
 
   <div class="question">
     <div class="qhead">Pytanie 1 <span class="badge">do przeglądnięcia</span></div>
-    <p class="qtext">Piszesz część serwerową aplikacji. Dla każdego połączenia sieciowego przechowywany jest obiekt klasy <code>Connection</code>, który monitoruje to połączenie. Klasa <code>Connection</code> nie posiada innych metod poza <code>LastActivity()</code> (zwraca czas ostatniej aktywności) i <code>Status</code> (status połączenia).</p>
+    <p class="qtext">Piszesz część serwerową aplikacji. Dla każdego połączenia sieciowego przechowywany jest obiekt klasy <code>Connection</code>, która monitoruje to połączenie. Oto fragment jej pliku nagłówkowego:</p>
+    <pre class="codeblock"><code>#pragma once
+
+#include &lt;chrono&gt;
+
+/// Status połączenia sieciowego.
+enum class Status { Ok, Error };
+
+/// Reprezentuje pojedyncze połączenie sieciowe i monitoruje jego stan.
+class Connection {
+public:
+    /// Zwraca czas ostatniej wykrytej aktywności połączenia.
+    std::chrono::steady_clock::time_point LastActivity() const;
+
+    /// Zwraca bieżący status połączenia.
+    Status GetStatus() const;
+
+private:
+    /// Czas ostatniej aktywności połączenia.
+    std::chrono::steady_clock::time_point lastTime_;
+
+    /// Bieżący status połączenia.
+    Status status_;
+
+    /// Ustawia nowy status i aktualizuje czas ostatniej aktywności do bieżącej chwili.
+    void SetStatus(Status newStatus) {
+        status_ = newStatus;
+        lastTime_ = std::chrono::steady_clock::now();
+    }
+};</code></pre>
     <p class="qtext">Aplikacja co sekundę przegląda wszystkie połączenia i <strong>w trakcie przeglądania</strong> kasuje te, które nie spełniają warunków:</p>
     <ul>
-      <li><code>Connection.LastActivity()</code> pokazuje brak aktywności przez 30 sekund,</li>
-      <li><code>Connection.Status</code> wskazuje błędy połączenia.</li>
+      <li><code>LastActivity()</code> pokazuje brak aktywności przez 30 sekund,</li>
+      <li><code>GetStatus()</code> wskazuje błędy połączenia.</li>
     </ul>
     <p class="qtext">Nowe połączenia dopisują się w trakcie działania. Liczba jednoczesnych połączeń może sięgać do 10 000.</p>
     <p class="qask">Pytanie: jaki kontener wybierzesz na przechowanie obiektów <code>Connection</code> i dlaczego? Uwzględnij wydajność wstawiania, przeglądania całości oraz kasowania odbywającego się w trakcie przeglądania.</p>
