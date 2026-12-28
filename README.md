@@ -46,6 +46,15 @@ Od zaznaczonych checkboxów zależy, jaka pula pytań zostanie kandydatowi zapro
 3. Później: Marek zaczyna robić pojedyncze przykłady zadań i je opisywać.
 4. Powolutku, krok po kroku, projekt będzie się rozwijał w tym kierunku.
 
+## Deploy — strona na GitHub Pages
+
+Strona jest wdrożona na GitHub Pages i działa pod adresem: **https://niemiecmarek.github.io/rekrutacja/**
+
+- Repo: `NiemiecMarek/rekrutacja` (publiczne), gałąź `main`.
+- Deploy: `.github/workflows/deploy.yml` — przy każdym pushu na `main` GitHub Actions kopiuje pliki `*.html` do `_site/` i wdraża je na Pages (strona statyczna, bez budowania).
+- Strona główna: `index.html` (pierwsza strona — checkboxy). Pytania: `pytania.html` (kategoria: kontenery).
+- UWAGA: przy restrukturyzacji (28.12.2026) stary workflow zniknął, więc Pages serwował jeszcze stary build poprzedniego projektu — naprawione 28.12.2026 (nowy workflow `deploy.yml`).
+
 ## Pytania otwarte
 
 (brak — oba punkty z 28.12.2026 rozstrzygnięte: pytanie o etap rozwoju firmy i kariery odpada na rzecz pytań o to, czym kandydat zajmuje się teraz; kod jest na szaro, bo rekrutacja i tak idzie pod kątem C++)
