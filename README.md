@@ -40,7 +40,12 @@ Od zaznaczonych checkboxów zależy, jaka pula pytań zostanie kandydatowi zapro
 - Część pytań napisze sam Marek, część wygeneruje sztuczna inteligencja.
 - Pytanie 1 (kontenery): klasę `Connection` pokazuje się jako kod — fragment pliku nagłówkowego `.h` z doxygenem — zamiast opisu słownego (decyzja Marka 28.12.2026: czytelniejsze). Dwie metody publiczne (`LastActivity()`, `GetStatus()`), sekcja private ze zmiennymi `lastTime_`, `status_` i prywatną `SetStatus()` aktualizującą czas do bieżącego i status.
 - Pytanie 1 jest interaktywne: kolorowanie składni C++ (highlight.js, motif jasny i ciemny), odpowiedzi a/b/c/d jako wybór pojedynczy (radio), przycisk „Sprawdź odpowiedź" (pokazuje, czy odpowiedź jest poprawna, i podświetla poprawną opcję) oraz przycisk „Dalej" (aktywny po dodaniu pytania 2).
-- Pytanie 2 (kontenery, 28.12.2026): serwer telemetryczny przetwarza porcje pomiarów o zmiennej liczbie rekordów znanej w czasie działania; klasa `MeasurementBatch` pokazuje użycie kontenera. Poprawna odpowiedź: `std::vector<Sample>`. Dystraktor `std::array<Sample, 65536>` odpada, bo liczba rekordów jest znana dopiero w czasie działania i może się różnić między porcjami.
+
+## Aktualizacja pytań o kontenery (28.12.2026)
+
+- Każde pytanie ma osobną stronę: `pytania.html` zawiera pytanie 1, a `pytania2.html` pytanie 2; strony mają nawigację między sobą.
+- Blok kodu pytania 2 pokazuje wyłącznie `struct Sample`; wymagane operacje kontenera opisano słownie.
+- Opcje pytania 1 wskazują przechowywany typ, m.in. `std::list<Connection>`; poprawną odpowiedzią pozostaje b.
 
 ## Rozwój projektu — krok po kroku (ustalenia z 28.12.2026)
 
@@ -55,7 +60,7 @@ Strona jest wdrożona na GitHub Pages i działa pod adresem: **https://niemiecma
 
 - Repo: `NiemiecMarek/rekrutacja` (publiczne), gałąź `main`.
 - Deploy: `.github/workflows/deploy.yml` — przy każdym pushu na `main` GitHub Actions kopiuje pliki `*.html` do `_site/` i wdraża je na Pages (strona statyczna, bez budowania).
-- Strona główna: `index.html` (pierwsza strona — checkboxy). Pytania: `pytania.html` (kategoria: kontenery).
+- Strona główna: `index.html` (pierwsza strona — checkboxy). Pytania: `pytania.html` (pytanie 1) i `pytania2.html` (pytanie 2, kategoria: kontenery).
 - UWAGA: przy restrukturyzacji (28.12.2026) stary workflow zniknął, więc Pages serwował jeszcze stary build poprzedniego projektu — naprawione 28.12.2026 (nowy workflow `deploy.yml`).
 
 ## Pytania otwarte
