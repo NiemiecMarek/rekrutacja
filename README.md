@@ -20,18 +20,12 @@ Obserwacja na koniec 2026: kompetencje programisty muszą być znacznie szersze 
 
 ## Pierwsza strona narzędzia
 
-Krok 1 — pytania wstępne o kandydata:
+Pytania brzmią: czym kandydat zajmuje się obecnie w firmie, w której pracuje (decyzja Marka 28.12.2026 — pytanie o etap rozwoju firmy i etap kariery odpada jako złe rozwiązanie):
 
-- Pytanie o to, na jakim etapie rozwoju jest firma kandydata i na jakim etapie kariery jest sam kandydat.
-  (Fragment dyktady niejednoznaczny — zapis dosłowny: „…na jakim etapie rozwoju jest i była jego firma i jest on w swojej karierze”; dokładne sformułowanie DO DOPRECYZOWANIA.)
-
-Krok 2 — checkboxy, które kandydat zaznacza:
-
-1. Czy inżynier potrafi pisać wymagania systemowe?
-2. Czy zajmuje się architekturą?
-3. Kod — zapis dosłowny Marka: „później będzie wiadomo, że kodem się zajmował, więc tego nie zaznaczamy”. Interpretacja do potwierdzenia: tematu kodu nie pytamy checkboxem (DO DOPRECYZOWANIA).
-4. Czy miał możliwość korzystania ze sztucznej inteligencji w pracy?
-5. Czy zna narzędzia związane ze sztuczną inteligencją?
+1. Kod — pozycja na szaro, niezaznaczalna. Rekrutacja i tak idzie pod kątem C++, więc nie ma tu nic do wybierania.
+2. Czy zajmujesz się wymaganiami systemowymi? — checkbox do zaznaczenia.
+3. Czy zajmujesz się architekturą? — checkbox do zaznaczenia.
+4. Czy wykorzystujesz sztuczną inteligencję? — checkbox do zaznaczenia.
 
 Od zaznaczonych checkboxów zależy, jaka pula pytań zostanie kandydatowi zaproponowana.
 
@@ -54,5 +48,4 @@ Od zaznaczonych checkboxów zależy, jaka pula pytań zostanie kandydatowi zapro
 
 ## Pytania otwarte
 
-1. Dokładne sformułowanie pytania o etap rozwoju firmy i etap kariery kandydata (dyktada niejednoznaczna).
-2. Czy przy kodzie chodzi o to, żeby w ogóle go nie pytać (brak checkboxa), czy liczy się on w innej formie?
+(brak — oba punkty z 28.12.2026 rozstrzygnięte: pytanie o etap rozwoju firmy i kariery odpada na rzecz pytań o to, czym kandydat zajmuje się teraz; kod jest na szaro, bo rekrutacja i tak idzie pod kątem C++)
