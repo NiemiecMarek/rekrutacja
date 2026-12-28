@@ -44,7 +44,7 @@ Od zaznaczonych checkboxów zależy, jaka pula pytań zostanie kandydatowi zapro
 ## Aktualizacja pytań o kontenery (28.12.2026)
 
 - Każde pytanie ma osobną stronę: `pytania.html` zawiera pytanie 1, a `pytania2.html` pytanie 2; strony mają nawigację między sobą.
-- Blok kodu pytania 2 pokazuje wyłącznie `struct Sample`; wymagane operacje kontenera opisano słownie.
+- Blok kodu pytania 2 pokazuje `InputSample` z zagnieżdżonym `Sample` (oraz `#include <cstdint>`); wymagane operacje kontenera opisano słownie. Opcje używają `InputSample`, a poprawną odpowiedzią pozostaje `std::vector<InputSample>`.
 - Opcje pytania 1 wskazują przechowywany typ, m.in. `std::list<Connection>`; poprawną odpowiedzią pozostaje b.
 
 ## Rozwój projektu — krok po kroku (ustalenia z 28.12.2026)
