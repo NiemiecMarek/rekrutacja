@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Narzędzie rekrutacyjne — pierwsza strona</title>
+<style>
+  :root { color-scheme: light dark; }
+  * { box-sizing: border-box; }
+  body {
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    max-width: 640px; margin: 0 auto; padding: 24px 16px 48px;
+    line-height: 1.5; background: #fff; color: #1a1a1a;
+  }
+  h1 { font-size: 1.35rem; margin-bottom: 4px; }
+  .intro { color: #555; margin-top: 0; }
+  .item {
+    display: flex; gap: 12px; align-items: flex-start;
+    padding: 14px 12px; border: 1px solid #ddd; border-radius: 10px;
+    margin-bottom: 10px;
+  }
+  .item.disabled { opacity: 0.55; background: #f2f2f2; }
+  .item label { flex: 1; font-size: 1.05rem; cursor: pointer; }
+  .item.disabled label { cursor: not-allowed; }
+  .item input[type=checkbox] { width: 22px; height: 22px; margin-top: 2px; flex-shrink: 0; }
+  .hint { font-size: 0.85rem; color: #777; margin-top: 4px; }
+  .summary {
+    margin-top: 24px; padding: 14px 16px; border-radius: 10px;
+    background: #eef4ff; border: 1px solid #d5e2f7;
+  }
+  .summary strong { display: block; margin-bottom: 4px; }
+  @media (prefers-color-scheme: dark) {
+    body { background: #16181d; color: #e8e8e8; }
+    .intro { color: #aaa; }
+    .item { border-color: #333; }
+    .item.disabled { background: #222; }
+    .hint { color: #999; }
+    .summary { background: #1d2736; border-color: #2c3a50; }
+  }
+</style>
+</head>
+<body>
+  <h1>Narzędzie rekrutacyjne — pierwsza strona</h1>
+  <p class="intro">Zaznacz, czym zajmujesz się obecnie w firmie, w której pracujesz. Od zaznaczeń zależy pula pytań, która zostanie Ci zaproponowana.</p>
+
+  <div class="item disabled">
+    <input type="checkbox" id="kod" checked disabled aria-describedby="kod-hint">
+    <label for="kod">Kod (C++)
+      <span class="hint" id="kod-hint">Rekrutacja i tak jest prowadzona pod kątem C++ — ta pozycja jest stała i nie do wyboru.</span>
+    </label>
+  </div>
+
+  <div class="item">
+    <input type="checkbox" id="wymagania" data-name="wymagania systemowe">
+    <label for="wymagania">Czy zajmujesz się wymaganiami systemowymi?</label>
+  </div>
+
+  <div class="item">
+    <input type="checkbox" id="architektura" data-name="architektura">
+    <label for="architektura">Czy zajmujesz się architekturą?</label>
+  </div>
+
+  <div class="item">
+    <input type="checkbox" id="ai" data-name="sztuczna inteligencja">
+    <label for="ai">Czy wykorzystujesz sztuczną inteligencję?</label>
+  </div>
+
+  <div class="summary" id="summary">
+    <strong>Twoje zaznaczenia</strong>
+    <span id="summary-text">brak — pula pytań jeszcze nie wybrana</span>
+  </div>
+
+<script>
+  const boxes = Array.from(document.querySelectorAll('.item input[type=checkbox]:not(:disabled)'));
+  const summaryText = document.getElementById('summary-text');
+
+  function update() {
+    const checked = boxes.filter(b => b.checked).map(b => b.dataset.name);
+    if (checked.length === 0) {
+      summaryText.textContent = 'brak — pula pytań jeszcze nie wybrana';
+    } else {
+      summaryText.textContent = checked.join(', ') + ' — pula pytań zostanie dobrana na podstawie zaznaczeń.';
+    }
+  }
+
+  boxes.forEach(b => b.addEventListener('change', update));
+  update();
+</script>
+</body>
+</html>
