@@ -130,42 +130,99 @@ private:
     <p class="qtext">Nowe połączenia dopisują się w trakcie działania. Liczba jednoczesnych połączeń może sięgać do 10 000.</p>
     <p class="qask">Pytanie: jaki kontener wybierzesz na przechowanie obiektów <code>Connection</code> i dlaczego? Uwzględnij wydajność wstawiania, przeglądania całości oraz kasowania odbywającego się w trakcie przeglądania.</p>
     <p class="hint">Odpowiedz — zaznacz jedną opcję:</p>
-    <div class="options" id="options">
+    <div class="options">
       <label class="option"><input type="radio" name="q1" value="a"><span class="opt-letter">a</span><span class="opt-text"><code>std::vector</code></span></label>
       <label class="option"><input type="radio" name="q1" value="b"><span class="opt-letter">b</span><span class="opt-text"><code>std::list</code></span></label>
       <label class="option"><input type="radio" name="q1" value="c"><span class="opt-letter">c</span><span class="opt-text"><code>std::map</code> / <code>std::unordered_map</code></span></label>
       <label class="option"><input type="radio" name="q1" value="d"><span class="opt-letter">d</span><span class="opt-text"><code>std::queue</code></span></label>
     </div>
     <div class="actions">
-      <button id="checkBtn" type="button" class="btn">Sprawdź odpowiedź</button>
-      <button id="nextBtn" type="button" class="btn" disabled title="Kolejne pytanie wkrótce">Dalej</button>
+      <button id="checkBtn1" type="button" class="btn">Sprawdź odpowiedź</button>
+      <button id="nextBtn1" type="button" class="btn">Dalej</button>
     </div>
-    <div id="result" class="result" hidden></div>
+    <div id="result1" class="result" hidden></div>
   </div>
 
-  <p class="hint">Kolejne pytania (numery 2, 3, …) w tej kategorii dochodzą stopniowo — przycisk „Dalej" uaktywni się wraz z drugim pytaniem.</p>
+  <div class="question">
+    <div class="qhead">Pytanie 2 <span class="badge">do przeglądnięcia</span></div>
+    <p class="qtext">Serwer telemetryczny odbiera od agentów porcje pomiarów. Nagłówek każdej porcji zawiera liczbę rekordów znaną dopiero w czasie działania; różne porcje mogą zawierać różną liczbę rekordów (od kilkunastu do kilkudziesięciu tysięcy). Po wczytaniu porcja jest niezmienna, kolejność wejściowa ma znaczenie, a zapytania korzystają z numeru rekordu, nie z jego identyfikatora.</p>
+    <p class="qtext">Worker wykonuje 20 pełnych skanów porcji oraz około 2 milionów odczytów rekordu pod losowo wybranym indeksem. Rekordy są małe i przechowywane bezpośrednio w kontenerze; po przetworzeniu cała porcja jest zwalniana. Liczba rekordów jest dostępna przed wczytaniem, więc można wcześniej zarezerwować miejsce.</p>
+    <pre class="codeblock"><code class="language-cpp">#include &lt;cstddef&gt;
+#include &lt;cstdint&gt;
+
+/// Jeden pomiar odebrany od agenta.
+struct Sample {
+    std::uint64_t sampleId;
+    std::int64_t timestampNs;
+    double value;
+};
+
+/// Kontener rekordów jest parametrem projektu — jego typ należy dobrać.
+template &lt;typename Container&gt;
+class MeasurementBatch {
+public:
+    /// Zastępuje zawartość porcją count rekordów z data.
+    void Load(const Sample* data, std::size_t count) {
+        samples_.assign(data, data + count);
+    }
+
+    std::size_t Count() const {
+        return samples_.size();
+    }
+
+    /// Zwraca rekord pod wskazanym indeksem.
+    const Sample&amp; At(std::size_t index) const {
+        return samples_[index];
+    }
+
+    /// Wywołuje visitor kolejno dla każdego rekordu.
+    template &lt;typename Visitor&gt;
+    void Scan(Visitor visitor) const {
+        for (const Sample&amp; sample : samples_) {
+            visitor(sample);
+        }
+    }
+
+private:
+    Container samples_;
+};</code></pre>
+    <p class="qask">Pytanie: który kontener standardowej biblioteki C++ najlepiej dobrać jako <code>Container</code>? Uwzględnij odczyt po indeksie, pełne skany, narzut pamięci i zmienny rozmiar porcji.</p>
+    <p class="hint">Odpowiedz — zaznacz jedną opcję:</p>
+    <div class="options">
+      <label class="option"><input type="radio" name="q2" value="a"><span class="opt-letter">a</span><span class="opt-text"><code>std::list&lt;Sample&gt;</code></span></label>
+      <label class="option"><input type="radio" name="q2" value="b"><span class="opt-letter">b</span><span class="opt-text"><code>std::map&lt;std::uint64_t, Sample&gt;</code></span></label>
+      <label class="option"><input type="radio" name="q2" value="c"><span class="opt-letter">c</span><span class="opt-text"><code>std::vector&lt;Sample&gt;</code></span></label>
+      <label class="option"><input type="radio" name="q2" value="d"><span class="opt-letter">d</span><span class="opt-text"><code>std::queue&lt;Sample&gt;</code></span></label>
+      <label class="option"><input type="radio" name="q2" value="e"><span class="opt-letter">e</span><span class="opt-text"><code>std::array&lt;Sample, 65536&gt;</code></span></label>
+    </div>
+    <div class="actions">
+      <button id="checkBtn2" type="button" class="btn">Sprawdź odpowiedź</button>
+      <button id="nextBtn2" type="button" class="btn" disabled title="Kolejne pytanie wkrótce">Dalej</button>
+    </div>
+    <div id="result2" class="result" hidden></div>
+  </div>
+
+  <p class="hint">Kolejne pytania (numery 3, 4, …) w tej kategorii dochodzą stopniowo.</p>
 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/highlight.min.js"></script>
   <script>
     if (window.hljs) { hljs.highlightAll(); }
-    (function () {
-      var correct = 'b';
-      var correctLabel = 'b) std::list';
-      var checkBtn = document.getElementById('checkBtn');
-      var result = document.getElementById('result');
+    function initQuestion(id, correct, correctLabel) {
+      var checkBtn = document.getElementById('checkBtn' + id);
+      var result = document.getElementById('result' + id);
       checkBtn.addEventListener('click', function () {
-        var selected = document.querySelector('input[name="q1"]:checked');
+        var selected = document.querySelector('input[name="q' + id + '"]:checked');
         result.hidden = false;
         if (!selected) {
           result.textContent = 'Zaznacz swoją odpowiedź.';
           result.className = 'result warn';
           return;
         }
-        var options = document.querySelectorAll('#options .option');
+        var options = document.querySelectorAll('input[name="q' + id + '"]');
         options.forEach(function (opt) {
-          opt.classList.remove('is-correct', 'is-wrong');
-          var input = opt.querySelector('input');
-          if (input.value === correct) opt.classList.add('is-correct');
+          var label = opt.closest('.option');
+          label.classList.remove('is-correct', 'is-wrong');
+          if (opt.value === correct) label.classList.add('is-correct');
         });
         if (selected.value === correct) {
           result.textContent = 'Poprawna odpowiedź: ' + correctLabel + '.';
@@ -176,7 +233,9 @@ private:
           result.className = 'result err';
         }
       });
-    })();
+    }
+    initQuestion('1', 'b', 'b) std::list');
+    initQuestion('2', 'c', 'c) std::vector<Sample>');
   </script>
 </body>
 </html>
