@@ -49,14 +49,16 @@
   <p class="intro">Kontenery: wektor, lista, kolejka, mapa, zestaw i inne. Pytania są numerowane; od tego pytania zaczyna się pierwszy zestaw.</p>
 
   <div class="question">
-    <div class="qhead">Pytanie 1 <span class="badge">wersja robocza — sformułowanie do potwierdzenia</span></div>
-    <p class="qtext">Piszesz część serwerową aplikacji. Dla każdego połączenia przechowywany jest obiekt <code>Connection</code>, który monitoruje to połączenie.</p>
+    <div class="qhead">Pytanie 1 <span class="badge">do przeglądnięcia</span></div>
+    <p class="qtext">Piszesz część serwerową aplikacji. Dla każdego połączenia sieciowego przechowywany jest obiekt klasy <code>Connection</code>, który monitoruje to połączenie. Klasa <code>Connection</code> nie posiada innych metod poza <code>LastActivity()</code> (zwraca czas ostatniej aktywności) i <code>Status</code> (status połączenia).</p>
+    <p class="qtext">Aplikacja co sekundę przegląda wszystkie połączenia i <strong>w trakcie przeglądania</strong> kasuje te, które nie spełniają warunków:</p>
     <ul>
-      <li>Co sekundę aplikacja sprawdza <code>Connection.LastActivity()</code> — czas ostatniej aktywności. Jeśli połączenie nie wykazywało aktywności przez 30 sekund, obiekt <code>Connection</code> możesz usunąć.</li>
-      <li>Co sekundę sprawdzany jest też <code>Connection.Status</code>. Jeśli status wskazuje błędy połączenia (status niepoprawny), obiekt też usuwasz.</li>
+      <li><code>Connection.LastActivity()</code> pokazuje brak aktywności przez 30 sekund,</li>
+      <li><code>Connection.Status</code> wskazuje błędy połączenia.</li>
     </ul>
-    <p class="qask">Pytanie: jaki kontener wybierzesz na przechowanie obiektów <code>Connection</code> i dlaczego?</p>
-    <p class="hint">Robocza lista opcji (do potwierdzenia):</p>
+    <p class="qtext">Nowe połączenia dopisują się w trakcie działania. Liczba jednoczesnych połączeń może sięgać do 10 000.</p>
+    <p class="qask">Pytanie: jaki kontener wybierzesz na przechowanie obiektów <code>Connection</code> i dlaczego? Uwzględnij wydajność wstawiania, przeglądania całości oraz kasowania odbywającego się w trakcie przeglądania.</p>
+    <p class="hint">Opcje:</p>
     <ol class="opts">
       <li><code>std::vector</code></li>
       <li><code>std::list</code></li>
