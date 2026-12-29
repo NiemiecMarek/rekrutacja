@@ -59,6 +59,15 @@ Od zaznaczonych checkboxów zależy, jaka pula pytań zostanie kandydatowi zapro
 - Poprawna odpowiedź: `std::array<std::uint8_t, 16 * 1024>` (opcja b). Opcje: a) zwykła tablica C, c) `std::vector`, d) `std::unique_ptr<std::uint8_t[]>` — opcja d to dodatek od Hermesa (dystraktor: alokacja na stercie, rozmiar w czasie działania).
 - Przycisk „Dalej" na `pytania2.html` prowadzi teraz do pytania 3.
 
+## Pytania 4–7 — mapa, set, kolejka, tablica haszująca (29.12.2026)
+
+- Polecenie Marka (29.12.2026): napisać pozostałe przykłady — mapa, set, kolejka, unordered („zrób z tego coś swojego, ja wtedy ocenię"). „anorder" zinterpretowane jako unordered_map/unordered_set. Cztery scenariusze to drafty Hermesa na tej delegacji — czekają na ocenę Marka.
+- Pytanie 4 (`pytania4.html`, mapa): rejestr urządzeń (id → ostatni pomiar); wymagany updates/usuwanie w O(log n) i raport posortowany po id. Poprawna: `std::map<std::uint64_t, DeviceRecord>` (b).
+- Pytanie 5 (`pytania5.html`, set): zbiór przetworzonych id zdarzeń (deduplikacja); wymagana unikalność, sprawdzanie obecności, raport rosnący i kasowanie. Poprawna: `std::set<std::uint64_t>` (d).
+- Pytanie 6 (`pytania6.html`, kolejka): partie pomiarów w kolejności nadejścia (FIFO). Poprawna: `std::queue<Batch>` (c).
+- Pytanie 7 (`pytania7.html`, tablica haszująca): tabela sesji po tokenie; liczy się wyłącznie średni czas wyszukiwania, porządek niepotrzebny. Poprawna: `std::unordered_map<SessionToken, SessionData>` (a).
+- Nawigacja spięta: „Dalej" przy pytaniach 3–6 prowadzi do kolejnej strony; przy pytaniu 7 nieaktywne („Kolejne pytanie wkrótce").
+
 ## Rozwój projektu — krok po kroku (ustalenia z 28.12.2026)
 
 1. Draft README — gotowy.
@@ -72,7 +81,7 @@ Strona jest wdrożona na GitHub Pages i działa pod adresem: **https://niemiecma
 
 - Repo: `NiemiecMarek/rekrutacja` (publiczne), gałąź `main`.
 - Deploy: `.github/workflows/deploy.yml` — przy każdym pushu na `main` GitHub Actions kopiuje pliki `*.html` do `_site/` i wdraża je na Pages (strona statyczna, bez budowania).
-- Strona główna: `index.html` (pierwsza strona — checkboxy). Pytania: `pytania.html` (pytanie 1), `pytania2.html` (pytanie 2, kategoria: kontenery) i `pytania3.html` (pytanie 3, kategoria: kontenery).
+- Strona główna: `index.html` (pierwsza strona — checkboxy). Pytania: `pytania.html` (pytanie 1), `pytania2.html`–`pytania3.html` (pytania 2–3, kategoria: kontenery), `pytania4.html`–`pytania7.html` (pytania 4–7: mapa, set, kolejka, tablica haszująca — drafty Hermesa, 29.12.2026).
 - UWAGA: przy restrukturyzacji (28.12.2026) stary workflow zniknął, więc Pages serwował jeszcze stary build poprzedniego projektu — naprawione 28.12.2026 (nowy workflow `deploy.yml`).
 
 ## Pytania otwarte
