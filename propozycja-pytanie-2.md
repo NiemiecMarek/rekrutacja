@@ -2,7 +2,7 @@
 
 ## Scenariusz
 
-Serwer telemetryczny odbiera od agentów porcje rekordów `InputSample` o zmiennej liczbie (od kilkunastu do kilkudziesięciu tysięcy). Liczba rekordów z nagłówka jest znana dopiero w czasie działania. Każdy rekord wejściowy zawiera `sampleId` oraz pomiar `Sample` z polami `timestampNs` i `value`. Do kontenera trafiają wyłącznie pomiary `Sample`, nie całe rekordy `InputSample`. Identyfikator `sampleId` pozostaje we wniosku wejściowym i nie jest używany w operacjach na porcji: nikt nie wyszukuje po identyfikatorze, a wszystkie operacje idą po numerze rekordu w porcji. Po wczytaniu porcja jest niezmienna, a kolejność wejściowa ma znaczenie. Worker wykonuje 20 pełnych skanów oraz około 2 milionów odczytów pojedynczego pomiaru po losowym indeksie. Po przetworzeniu cała porcja jest zwalniana.
+Serwer telemetryczny odbiera przez sieć od agentów porcje rekordów `InputSample` o zmiennej liczbie (od kilkunastu do kilkudziesięciu tysięcy). Jako pierwsza przez sieć przychodzi wiadomość nagłówkowa z informacją, ile rekordów `InputSample` jeszcze nadejdzie (`sampleCount`) — dzięki temu jest pewność, że porcja jest dynamiczna i przychodzi z sieci, a jej liczebność jest znana w czasie działania. Dopiero potem przychodzą właściwe dane, rekord po rekordzie (order pakietów z sieci: nagłówek `sampleCount`, potem `input sample 1`, `input sample 2`, `input sample 3`, …aż do `sampleCount` rekordów). Po wczytaniu porcja jest niezmienna, a kolejność wejściowa ma znaczenie. Worker wykonuje 20 pełnych skanów oraz około 2 milionów odczytów pojedynczego pomiaru po losowym indeksie. Po przetworzeniu cała porcja jest zwalniana.
 
 ```cpp
 #include <cstdint>

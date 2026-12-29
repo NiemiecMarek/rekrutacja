@@ -40,6 +40,15 @@
   }
   pre.codeblock code { font-size: 1em; }
   pre.codeblock code.hljs { background: transparent; padding: 0; }
+  .diagram { margin: 14px 0; }
+  .dcap { font-size: 0.85rem; color: #777; margin: 6px 2px; text-align: center; }
+  .dbox {
+    border: 1px solid #2b6cb0; border-radius: 8px; background: #eef4ff;
+    padding: 8px 10px; text-align: center; font-size: 0.9rem;
+  }
+  .darrow { text-align: center; color: #2b6cb0; line-height: 1.3; }
+  .drow { display: flex; gap: 8px; }
+  .drow .dbox { flex: 1; min-width: 0; }
   .options { margin: 8px 0 4px; }
   .option {
     display: flex; align-items: center; gap: 10px;
@@ -70,6 +79,9 @@
     .question { border-color: #333; }
     .badge { color: #e0c060; background: #3a3220; border-color: #5a4a20; }
     pre.codeblock { background: #1e2128; border-color: #333; }
+    .dcap { color: #999; }
+    .dbox { border-color: #3b82f6; background: #1d2736; }
+    .darrow { color: #7fb3f0; }
     .option { border-color: #333; }
     .option:hover { background: #1e2128; }
     .opt-letter { color: #aaa; }
@@ -92,7 +104,19 @@
 
   <div class="question">
     <div class="qhead">Pytanie 2 <span class="badge">do przeglądnięcia</span></div>
-    <p class="qtext">Serwer telemetryczny odbiera od agentów porcje rekordów <code>InputSample</code> o zmiennej liczbie (od kilkunastu do kilkudziesięciu tysięcy). Liczba rekordów z nagłówka jest znana dopiero w czasie działania. Każdy rekord wejściowy zawiera <code>sampleId</code> oraz pomiar <code>Sample</code> z polami <code>timestampNs</code> i <code>value</code>. Do kontenera trafiają wyłącznie pomiary <code>Sample</code>, nie całe rekordy <code>InputSample</code>. Identyfikator <code>sampleId</code> pozostaje we wniosku wejściowym i nie jest używany w operacjach na porcji: nikt nie wyszukuje po identyfikatorze, a wszystkie operacje odnoszą się do numeru rekordu w porcji. Po wczytaniu porcja jest niezmienna, a kolejność wejściowa ma znaczenie.</p>
+    <p class="qtext">Serwer telemetryczny odbiera przez sieć od agentów porcje rekordów <code>InputSample</code> o zmiennej liczbie (od kilkunastu do kilkudziesięciu tysięcy). Jako pierwsza przez sieć przychodzi wiadomość nagłówkowa z informacją, ile rekordów <code>InputSample</code> jeszcze nadejdzie (<code>sampleCount</code>) — dzięki temu jest pewność, że porcja jest dynamiczna i przychodzi z sieci, a jej liczebność jest znana w czasie działania. Dopiero potem przychodzą właściwe dane, rekord po rekordzie:</p>
+    <div class="diagram" role="img" aria-label="Order pakietów z sieci: najpierw nagłówek ze sampleCount, potem input sample 1, input sample 2, input sample 3">
+      <div class="dcap">order pakietów z sieci:</div>
+      <div class="dbox">1 · nagłówek: <code>sampleCount = 3</code></div>
+      <div class="darrow">↓</div>
+      <div class="drow">
+        <div class="dbox">input sample 1</div>
+        <div class="dbox">input sample 2</div>
+        <div class="dbox">input sample 3</div>
+      </div>
+      <div class="dcap">…aż do <code>sampleCount</code> rekordów</div>
+    </div>
+    <p class="qtext">Po wczytaniu porcja jest niezmienna, a kolejność wejściowa ma znaczenie.</p>
     <pre class="codeblock"><code class="language-cpp">#include &lt;cstdint&gt;
 
 /// Rekord wejściowy z identyfikatorem i pomiarem.

@@ -47,6 +47,11 @@ Od zaznaczonych checkboxów zależy, jaka pula pytań zostanie kandydatowi zapro
 - Blok kodu pytania 2 pokazuje `InputSample` z zagnieżdżonym `Sample` (oraz `#include <cstdint>`). Kontener przechowuje wyłącznie pomiary `Sample`; `sampleId` pozostaje we wniosku wejściowym `InputSample` i nie jest używany w operacjach na porcji. Opcje używają `Sample`, a poprawną odpowiedzią pozostaje `std::vector<Sample>`.
 - Opcje pytania 1 wskazują przechowywany typ, m.in. `std::list<Connection>`; poprawną odpowiedzią pozostaje b.
 
+## Aktualizacja pytania 2 — opis z sieci (29.12.2026)
+
+- Scenariusz (decyzja Marka 29.12.2026): pierwsza wiadomość z sieci to nagłówek z informacją o liczbie nadchodzących rekordów (`sampleCount`) — pewność, że porcja jest dynamiczna i przychodzi z sieci; dopiero potem przychodzą dane, rekord po rekordzie. Na stronie dodany rysunek orderu pakietów: nagłówek `sampleCount` → `input sample 1`, `input sample 2`, `input sample 3`.
+- Skasane z opisu: zdania o treści każdego rekordu (`sampleId` + pomiar `Sample` z polami), o tym, że do kontenera trafiają wyłącznie pomiary `Sample`, oraz o tym, że `sampleId` nie jest używany w operacjach na porcji. Struct w bloku kodu bez zmian.
+
 ## Rozwój projektu — krok po kroku (ustalenia z 28.12.2026)
 
 1. Draft README — gotowy.
