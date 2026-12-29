@@ -92,12 +92,12 @@
 
   <div class="question">
     <div class="qhead">Pytanie 3 <span class="badge">do przeglądnięcia</span></div>
-    <p class="qtext">Component nadawczy czyta plik źródłowy w stałych chunkach i wysyła dane po sieci z prędkością pakietów zdefiniowaną w projekcie jako optymalna. Rozmiar chunka jest stały i znany w czasie kompilacji — projekt definiuje go raz, a w czasie działania się nie zmienia:</p>
+    <p class="qtext">Komponent nadawczy czyta plik źródłowy w stałych chunkach i wysyła dane po sieci. Rozmiar chunka jest stały i znany w czasie kompilacji:</p>
     <pre class="codeblock"><code class="language-cpp">#include &lt;cstddef&gt;
 
 /// Stały rozmiar chunka pliku w bajtach, zdefiniowany przez projekt.
 inline constexpr std::size_t kChunkSize = 16 * 1024;</code></pre>
-    <p class="qtext">W projekcie nie ma równoległości — w danej chwili można wczytać tylko jeden chunk. Każdy chunk jest wczytywany do bufora, wysyłany, a ten sam bufor jest używany ponownie przy kolejnym chunku.</p>
+    <p class="qtext">Serwer jest aplikacją jednowątkową i obsługuje tylko 1 chunk na raz. Każdy chunk jest wczytywany do bufora, wysyłany, a ten sam bufor jest używany ponownie przy kolejnym chunku.</p>
     <p class="qask">Pytanie: który kontener najlepiej dobrać do przechowywania pojedynczego chunka pliku o stałym rozmiarze (16 KB)?</p>
     <p class="hint">Odpowiedz — zaznacz jedną opcję:</p>
     <div class="options">

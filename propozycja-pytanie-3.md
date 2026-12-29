@@ -2,7 +2,7 @@
 
 ## Scenariusz
 
-Component nadawczy czyta plik źródłowy w stałych chunkach i wysyła dane po sieci z prędkością pakietów zdefiniowaną w projekcie jako optymalna. Rozmiar chunka jest stały i znany w czasie kompilacji — projekt definiuje go raz, a w czasie działania się nie zmienia. W projekcie nie ma równoległości — w danej chwili można wczytać tylko jeden chunk. Każdy chunk jest wczytywany do bufora, wysyłany, a ten sam bufor jest używany ponownie przy kolejnym chunku.
+Komponent nadawczy czyta plik źródłowy w stałych chunkach i wysyła dane po sieci. Rozmiar chunka jest stały i znany w czasie kompilacji:
 
 ```cpp
 #include <cstddef>
@@ -10,6 +10,8 @@ Component nadawczy czyta plik źródłowy w stałych chunkach i wysyła dane po 
 /// Stały rozmiar chunka pliku w bajtach, zdefiniowany przez projekt.
 inline constexpr std::size_t kChunkSize = 16 * 1024;
 ```
+
+Serwer jest aplikacją jednowątkową i obsługuje tylko 1 chunk na raz. Każdy chunk jest wczytywany do bufora, wysyłany, a ten sam bufor jest używany ponownie przy kolejnym chunku.
 
 ## Pytanie
 

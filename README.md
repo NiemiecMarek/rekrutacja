@@ -54,7 +54,8 @@ Od zaznaczonych checkboxów zależy, jaka pula pytań zostanie kandydatowi zapro
 
 ## Pytanie 3 — stały chunk 16 KB (29.12.2026)
 
-- Scenariusz (Marka, 29.12.2026): nadawca czyta plik w stałych chunkach 16 KB i wysyła dane po sieci z prędkością pakietów zdefiniowaną w projekcie jako optymalna; brak równoległości — w danej chwili tylko jeden chunk; rozmiar chunka jest stałą kompilacji (`kChunkSize = 16 * 1024`), bufor używany ponownie przy każdym chunku. Korekta Marka: zdanie o „stałej" prędkości wysyłania skasowane (dodatek Hermesa, nie ustalenie Marka), dodany fakt o braku równoległości.
+- Scenariusz — podany przez Marka dosłownie (29.12.2026): „Komponent nadawczy czyta plik źródłowy w stałych chunkach i wysyła dane po sieci. Rozmiar chunka jest stały i znany w czasie kompilacji. Serwer jest aplikacją jednowątkową i obsługuje tylko 1 chunk na raz. Każdy chunk jest wczytywany do bufora, wysyłany, a ten sam bufor jest używany ponownie przy kolejnym chunku." Kod pokazuje `kChunkSize = 16 * 1024`.
+- Zasada (29.12.2026, po pytaniu 3): treść scenariuszy pisze Marek — Hermes wstawia ją dosłownie i nie dopisuje do opisów własnych argumentów.
 - Poprawna odpowiedź: `std::array<std::uint8_t, 16 * 1024>` (opcja b). Opcje: a) zwykła tablica C, c) `std::vector`, d) `std::unique_ptr<std::uint8_t[]>` — opcja d to dodatek od Hermesa (dystraktor: alokacja na stercie, rozmiar w czasie działania).
 - Przycisk „Dalej" na `pytania2.html` prowadzi teraz do pytania 3.
 
