@@ -62,7 +62,7 @@ Od zaznaczonych checkboxów zależy, jaka pula pytań zostanie kandydatowi zapro
 ## Pytania 4–7 — mapa, set, kolejka, tablica haszująca (29.12.2026)
 
 - Polecenie Marka (29.12.2026): napisać pozostałe przykłady — mapa, set, kolejka, unordered („zrób z tego coś swojego, ja wtedy ocenię"). „anorder" zinterpretowane jako unordered_map/unordered_set. Cztery scenariusze to drafty Hermesa na tej delegacji — czekają na ocenę Marka.
-- Pytanie 4 (`pytania4.html`, mapa): rejestr urządzeń (id → ostatni pomiar); wymagany updates/usuwanie w O(log n) i raport posortowany po id. Poprawna: `std::map<std::uint64_t, DeviceRecord>` (b).
+- Pytanie 4 (`pytania4.html`, mapa): rejestr urządzeń (id → ostatni pomiar); wymagana aktualizacja i usuwanie w O(log n) i raport posortowany po id. Poprawna: `std::map<std::uint64_t, DeviceRecord>` (b).
 - Pytanie 5 (`pytania5.html`, set): zbiór przetworzonych id zdarzeń (deduplikacja); wymagana unikalność, sprawdzanie obecności, raport rosnący i kasowanie. Poprawna: `std::set<std::uint64_t>` (d).
 - Pytanie 6 (`pytania6.html`, kolejka): partie pomiarów w kolejności nadejścia (FIFO). Poprawna: `std::queue<Batch>` (c).
 - Pytanie 7 (`pytania7.html`, tablica haszująca): tabela sesji po tokenie; liczy się wyłącznie średni czas wyszukiwania, porządek niepotrzebny. Poprawna: `std::unordered_map<SessionToken, SessionData>` (a).
