@@ -68,6 +68,12 @@ Od zaznaczonych checkboxów zależy, jaka pula pytań zostanie kandydatowi zapro
 - Pytanie 7 (`pytania7.html`, tablica haszująca): tabela sesji po tokenie; liczy się wyłącznie średni czas wyszukiwania, porządek niepotrzebny. Poprawna: `std::unordered_map<SessionToken, SessionData>` (a).
 - Nawigacja spięta: „Dalej" przy pytaniach 3–6 prowadzi do kolejnej strony; przy pytaniu 7 nieaktywne („Kolejne pytanie wkrótce").
 
+## Pytanie 8 — stos; uwaga Marka do pytania 6 (29.12.2026)
+
+- Uwaga Marka do pytania 6 (jego słowa): scenariusz podpowiadał odpowiedź — „wkłada każdą odebraną partię do kolejki” podmienione na „wrzuca każdą odebraną partię do kontenera, a komponent przetwarzający wyciąga partie z kontenera”. Pytanie zmienione też z „do kolejki partii” na „do przechowywania partii” (ta sama podpowiedź) — zakomunikowane Markowi do potwierdzenia.
+- Pytanie 8 (`pytania8.html`, stos): operacje oczekujące na wycofanie — wstawianie na wierzch i zdejmowanie z wierzcha (LIFO), bez przeglądania całości. Poprawna: `std::stack<Operation>` (d). Opcje: a) `std::queue`, b) `std::vector` (koniec jako wierzch), c) `std::priority_queue`. Draft Hermesa — do oceny Marka.
+- Nawigacja: „Dalej” przy pytaniu 7 prowadzi teraz do pytania 8; przy pytaniu 8 nieaktywne.
+
 ## Rozwój projektu — krok po kroku (ustalenia z 28.12.2026)
 
 1. Draft README — gotowy.
@@ -81,7 +87,7 @@ Strona jest wdrożona na GitHub Pages i działa pod adresem: **https://niemiecma
 
 - Repo: `NiemiecMarek/rekrutacja` (publiczne), gałąź `main`.
 - Deploy: `.github/workflows/deploy.yml` — przy każdym pushu na `main` GitHub Actions kopiuje pliki `*.html` do `_site/` i wdraża je na Pages (strona statyczna, bez budowania).
-- Strona główna: `index.html` (pierwsza strona — checkboxy). Pytania: `pytania.html` (pytanie 1), `pytania2.html`–`pytania3.html` (pytania 2–3, kategoria: kontenery), `pytania4.html`–`pytania7.html` (pytania 4–7: mapa, set, kolejka, tablica haszująca — drafty Hermesa, 29.12.2026).
+- Strona główna: `index.html` (pierwsza strona — checkboxy). Pytania: `pytania.html` (pytanie 1), `pytania2.html`–`pytania3.html` (pytania 2–3, kategoria: kontenery), `pytania4.html`–`pytania8.html` (pytania 4–8: mapa, set, kolejka, tablica haszująca, stos — drafty Hermesa, 29.12.2026).
 - UWAGA: przy restrukturyzacji (28.12.2026) stary workflow zniknął, więc Pages serwował jeszcze stary build poprzedniego projektu — naprawione 28.12.2026 (nowy workflow `deploy.yml`).
 
 ## Pytania otwarte

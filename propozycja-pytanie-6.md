@@ -4,7 +4,7 @@
 
 ## Scenariusz
 
-Serwer odbiera z sieci partie pomiarów. Komponent odbierający wkłada każdą odebraną partię do kolejki, a komponent przetwarzający wyciąga partie z kolejki po jednej. Partie muszą być przetwarzane w kolejności nadejścia — pierwsza odebrana partia jest pierwsza przetwarzana.
+Serwer odbiera z sieci partie pomiarów. Komponent odbierający wrzuca każdą odebraną partię do kontenera, a komponent przetwarzający wyciąga partie z kontenera po jednej. Partie muszą być przetwarzane w kolejności nadejścia — pierwsza odebrana partia jest pierwsza przetwarzana.
 
 ```cpp
 #include <cstdint>
@@ -22,7 +22,7 @@ struct Batch {
 
 ## Pytanie
 
-Który kontener najlepiej dobrać do kolejki partii?
+Który kontener najlepiej dobrać do przechowywania partii?
 
 ## Odpowiedzi
 

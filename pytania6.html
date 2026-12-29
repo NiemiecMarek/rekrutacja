@@ -92,7 +92,7 @@
 
   <div class="question">
     <div class="qhead">Pytanie 6 <span class="badge">do przeglądnięcia</span></div>
-    <p class="qtext">Serwer odbiera z sieci partie pomiarów. Komponent odbierający wkłada każdą odebraną partię do kolejki, a komponent przetwarzający wyciąga partie z kolejki po jednej. Partie muszą być przetwarzane w kolejności nadejścia — pierwsza odebrana partia jest pierwsza przetwarzana.</p>
+    <p class="qtext">Serwer odbiera z sieci partie pomiarów. Komponent odbierający wrzuca każdą odebraną partię do kontenera, a komponent przetwarzający wyciąga partie z kontenera po jednej. Partie muszą być przetwarzane w kolejności nadejścia — pierwsza odebrana partia jest pierwsza przetwarzana.</p>
     <pre class="codeblock"><code class="language-cpp">#include &lt;cstdint&gt;
 #include &lt;vector&gt;
 
@@ -104,7 +104,7 @@ struct Batch {
     /// Dane partii.
     std::vector&lt;std::uint8_t&gt; data;
 };</code></pre>
-    <p class="qask">Pytanie: który kontener najlepiej dobrać do kolejki partii?</p>
+    <p class="qask">Pytanie: który kontener najlepiej dobrać do przechowywania partii?</p>
     <p class="hint">Odpowiedz — zaznacz jedną opcję:</p>
     <div class="options">
       <label class="option"><input type="radio" name="q6" value="a"><span class="opt-letter">a</span><span class="opt-text"><code>std::vector&lt;Batch&gt;</code> — dopisywanie na końcu, pobieranie od początku</span></label>
