@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Narzędzie rekrutacyjne — pytanie 10: wielowątkowość</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/styles/github.min.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/styles/github-dark.min.css" media="(prefers-color-scheme: dark)">
+<style>
+  :root { color-scheme: light dark; }
+  * { box-sizing: border-box; }
+  body {
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    max-width: 640px; margin: 0 auto; padding: 24px 16px 48px;
+    line-height: 1.5; background: #fff; color: #1a1a1a;
+  }
+  h1 { font-size: 1.35rem; margin-bottom: 4px; }
+  .intro { color: #555; margin-top: 0; }
+  .nav { margin: 0 0 18px; }
+  .nav a { color: #2b6cb0; text-decoration: none; }
+  .question {
+    border: 1px solid #ddd; border-radius: 10px;
+    padding: 16px 14px; margin-bottom: 14px;
+  }
+  .qhead { font-weight: 700; font-size: 1.05rem; margin-bottom: 8px; }
+  .badge {
+    font-weight: 400; font-size: 0.75rem; color: #8a6d00;
+    background: #fff3cd; border: 1px solid #f0e0a0;
+    border-radius: 999px; padding: 2px 8px; margin-left: 6px;
+    vertical-align: middle;
+  }
+  .qtext { margin-top: 0; }
+  .grouplead { font-weight: 700; margin: 14px 0 6px; }
+  code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.92em; }
+  .qask { font-weight: 600; }
+  .hint { font-size: 0.85rem; color: #777; }
+  .options { margin: 8px 0 4px; }
+  .option {
+    display: flex; align-items: center; gap: 10px;
+    padding: 8px 10px; margin-bottom: 6px;
+    border: 1px solid #ddd; border-radius: 8px; cursor: pointer;
+  }
+  .option:hover { background: #f6f8fa; }
+  .option input { margin: 0; flex: none; }
+  .opt-letter { font-weight: 700; color: #666; min-width: 0.9em; }
+  .opt-text { flex: 1; }
+  .option.is-correct { border-color: #1a7f37; background: #e6ffed; }
+  .option.is-wrong { border-color: #cf222e; background: #ffebe9; }
+  .actions { margin: 14px 0 4px; display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .btn {
+    text-decoration: none; font: inherit; padding: 8px 16px; border-radius: 8px; cursor: pointer;
+    border: 1px solid #2b6cb0; background: #2b6cb0; color: #fff;
+  }
+  .btn:hover:not(:disabled) { background: #245a94; }
+  .btn:disabled { border-color: #ccc; background: #e8e8e8; color: #999; cursor: not-allowed; }
+  .result { margin: 10px 0 2px; padding: 10px 12px; border-radius: 8px; font-weight: 600; }
+  .result.ok { background: #e6ffed; color: #1a7f37; border: 1px solid #aceebb; }
+  .result.err { background: #ffebe9; color: #cf222e; border: 1px solid #ffb3ad; }
+  .result.warn { background: #fff8c5; color: #7d4e00; border: 1px solid #eed888; }
+  @media (prefers-color-scheme: dark) {
+    body { background: #16181d; color: #e8e8e8; }
+    .intro, .hint { color: #999; }
+    .nav a { color: #7fb3f0; }
+    .question { border-color: #333; }
+    .badge { color: #e0c060; background: #3a3220; border-color: #5a4a20; }
+    .option { border-color: #333; }
+    .option:hover { background: #1e2128; }
+    .opt-letter { color: #aaa; }
+    .option.is-correct { border-color: #2ea043; background: #1a3a2a; }
+    .option.is-wrong { border-color: #f85149; background: #3a1f1f; }
+    .btn { border-color: #3b82f6; background: #3b82f6; }
+    .btn:hover:not(:disabled) { background: #2f6fd0; }
+    .btn:disabled { border-color: #444; background: #2a2d33; color: #777; }
+    .result.ok { background: #1a3a2a; color: #7ee2a8; border-color: #2c5a40; }
+    .result.err { background: #3a1f1f; color: #ff9d95; border-color: #5a3030; }
+    .result.warn { background: #3a3220; color: #e0c060; border-color: #5a4a20; }
+  }
+</style>
+</head>
+<body>
+  <p class="nav"><a href="index.html">← pierwsza strona</a> · <a href="pytania9.html">← pytanie 9</a></p>
+
+  <h1>Pytania — kategoria: wielowątkowość</h1>
+  <p class="intro">Pytanie 10 z zestawu o wielowątkowości.</p>
+
+  <div class="question">
+    <div class="qhead">Pytanie 10 <span class="badge">do przeglądnięcia</span></div>
+    <p class="qtext">Serwer chroni współdzielone dane na dwa sposoby: <code>std::atomic</code> oraz <code>std::mutex</code>. Poniżej dwa zestawy po cztery stwierdzenia. Zaznacz wszystkie prawdziwe stwierdzenia w każdej grupie — może być ich jedno, kilka albo żadne.</p>
+
+    <p class="grouplead">Wybieram atomic, gdy:</p>
+    <div class="options">
+      <label class="option"><input type="checkbox" name="q10a" value="a"><span class="opt-letter">a</span><span class="opt-text">Musisz utrzymać kilka pól w stanie spójnym względem siebie.</span></label>
+      <label class="option"><input type="checkbox" name="q10a" value="b"><span class="opt-letter">b</span><span class="opt-text">Potrzebujesz tylko zwiększyć pojedynczy licznik.</span></label>
+      <label class="option"><input type="checkbox" name="q10a" value="c"><span class="opt-letter">c</span><span class="opt-text">Chcesz chronić kilka danych jedną blokadą.</span></label>
+      <label class="option"><input type="checkbox" name="q10a" value="d"><span class="opt-letter">d</span><span class="opt-text">Operacja jest jedną instrukcją, np. <code>fetch_add</code>, i nie ma sekwencji operacji na danych.</span></label>
+    </div>
+
+    <p class="grouplead">Wybieram mutex, gdy:</p>
+    <div class="options">
+      <label class="option"><input type="checkbox" name="q10m" value="a"><span class="opt-letter">a</span><span class="opt-text">Kilka pól musi zmienić się spójnie względem siebie (inwariant).</span></label>
+      <label class="option"><input type="checkbox" name="q10m" value="b"><span class="opt-letter">b</span><span class="opt-text">Potrzebujesz tylko zwiększyć pojedynczy licznik.</span></label>
+      <label class="option"><input type="checkbox" name="q10m" value="c"><span class="opt-letter">c</span><span class="opt-text">W jednej operacji czytasz jedno pole, decydujesz na jego podstawie i aktualizujesz inne.</span></label>
+      <label class="option"><input type="checkbox" name="q10m" value="d"><span class="opt-letter">d</span><span class="opt-text">Sprawdzasz tylko flagę i, jeśli jest ustawiona, zwracasz wynik.</span></label>
+    </div>
+
+    <p class="qask">Pytanie: które stwierdzenia pasują do atomic, a które do mutexu?</p>
+    <div class="actions">
+      <button id="checkBtn10" type="button" class="btn">Sprawdź odpowiedź</button>
+      <button id="nextBtn10" type="button" class="btn" disabled title="Kolejne pytanie wkrótce">Dalej</button>
+    </div>
+    <div id="result10" class="result" hidden></div>
+  </div>
+
+  <script>
+    (function () {
+      var groups = [
+        { name: 'atomic', input: 'q10a', correct: ['b', 'd'] },
+        { name: 'mutex', input: 'q10m', correct: ['a', 'c'] }
+      ];
+      var checkBtn = document.getElementById('checkBtn10');
+      var result = document.getElementById('result10');
+      checkBtn.addEventListener('click', function () {
+        var parts = [];
+        var allOk = true;
+        var anySelected = false;
+        groups.forEach(function (g) {
+          var boxes = document.querySelectorAll('input[name="' + g.input + '"]');
+          var selWrong = 0, missed = 0;
+          boxes.forEach(function (box) {
+            var label = box.closest('.option');
+            label.classList.remove('is-correct', 'is-wrong');
+            var isCorrect = g.correct.indexOf(box.value) !== -1;
+            if (box.checked) {
+              anySelected = true;
+              if (isCorrect) { label.classList.add('is-correct'); }
+              else { selWrong++; label.classList.add('is-wrong'); }
+            } else if (isCorrect) {
+              missed++;
+              label.classList.add('is-correct');
+            }
+          });
+          var ok = (selWrong === 0 && missed === 0);
+          if (!ok) allOk = false;
+          if (ok) {
+            parts.push(g.name + ': poprawnie');
+          } else {
+            var why = [];
+            if (selWrong > 0) why.push('zaznaczono zbędne (' + selWrong + ')');
+            if (missed > 0) why.push('pominięto prawdziwe (' + missed + ')');
+            parts.push(g.name + ': błędnie — ' + why.join(', '));
+          }
+        });
+        result.hidden = false;
+        if (!anySelected) {
+          result.textContent = 'Zaznacz co najmniej jedno stwierdzenie.';
+          result.className = 'result warn';
+          return;
+        }
+        result.textContent = parts.join('. ') + '.';
+        result.className = allOk ? 'result ok' : 'result err';
+      });
+    })();
+  </script>
+</body>
+</html>

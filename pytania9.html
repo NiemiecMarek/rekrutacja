@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Narzędzie rekrutacyjne — pytanie 9: wielowątkowość</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/styles/github.min.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/styles/github-dark.min.css" media="(prefers-color-scheme: dark)">
+<style>
+  :root { color-scheme: light dark; }
+  * { box-sizing: border-box; }
+  body {
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    max-width: 640px; margin: 0 auto; padding: 24px 16px 48px;
+    line-height: 1.5; background: #fff; color: #1a1a1a;
+  }
+  h1 { font-size: 1.35rem; margin-bottom: 4px; }
+  .intro { color: #555; margin-top: 0; }
+  .nav { margin: 0 0 18px; }
+  .nav a { color: #2b6cb0; text-decoration: none; }
+  .question {
+    border: 1px solid #ddd; border-radius: 10px;
+    padding: 16px 14px; margin-bottom: 14px;
+  }
+  .qhead { font-weight: 700; font-size: 1.05rem; margin-bottom: 8px; }
+  .badge {
+    font-weight: 400; font-size: 0.75rem; color: #8a6d00;
+    background: #fff3cd; border: 1px solid #f0e0a0;
+    border-radius: 999px; padding: 2px 8px; margin-left: 6px;
+    vertical-align: middle;
+  }
+  .qtext { margin-top: 0; }
+  code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.92em; }
+  .qask { font-weight: 600; }
+  .hint { font-size: 0.85rem; color: #777; }
+  pre.codeblock {
+    background: #f6f8fa; border: 1px solid #ddd; border-radius: 8px;
+    padding: 12px 14px; overflow-x: auto; margin: 12px 0;
+    font-size: 0.82rem; line-height: 1.5;
+  }
+  pre.codeblock code { font-size: 1em; }
+  pre.codeblock code.hljs { background: transparent; padding: 0; }
+  .options { margin: 8px 0 4px; }
+  .option {
+    display: flex; align-items: center; gap: 10px;
+    padding: 8px 10px; margin-bottom: 6px;
+    border: 1px solid #ddd; border-radius: 8px; cursor: pointer;
+  }
+  .option:hover { background: #f6f8fa; }
+  .option input { margin: 0; flex: none; }
+  .opt-letter { font-weight: 700; color: #666; min-width: 0.9em; }
+  .opt-text { flex: 1; }
+  .option.is-correct { border-color: #1a7f37; background: #e6ffed; }
+  .option.is-wrong { border-color: #cf222e; background: #ffebe9; }
+  .actions { margin: 14px 0 4px; display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .btn {
+    text-decoration: none; font: inherit; padding: 8px 16px; border-radius: 8px; cursor: pointer;
+    border: 1px solid #2b6cb0; background: #2b6cb0; color: #fff;
+  }
+  .btn:hover:not(:disabled) { background: #245a94; }
+  .btn:disabled { border-color: #ccc; background: #e8e8e8; color: #999; cursor: not-allowed; }
+  .result { margin: 10px 0 2px; padding: 10px 12px; border-radius: 8px; font-weight: 600; }
+  .result.ok { background: #e6ffed; color: #1a7f37; border: 1px solid #aceebb; }
+  .result.err { background: #ffebe9; color: #cf222e; border: 1px solid #ffb3ad; }
+  .result.warn { background: #fff8c5; color: #7d4e00; border: 1px solid #eed888; }
+  @media (prefers-color-scheme: dark) {
+    body { background: #16181d; color: #e8e8e8; }
+    .intro, .hint { color: #999; }
+    .nav a { color: #7fb3f0; }
+    .question { border-color: #333; }
+    .badge { color: #e0c060; background: #3a3220; border-color: #5a4a20; }
+    pre.codeblock { background: #1e2128; border-color: #333; }
+    .option { border-color: #333; }
+    .option:hover { background: #1e2128; }
+    .opt-letter { color: #aaa; }
+    .option.is-correct { border-color: #2ea043; background: #1a3a2a; }
+    .option.is-wrong { border-color: #f85149; background: #3a1f1f; }
+    .btn { border-color: #3b82f6; background: #3b82f6; }
+    .btn:hover:not(:disabled) { background: #2f6fd0; }
+    .btn:disabled { border-color: #444; background: #2a2d33; color: #777; }
+    .result.ok { background: #1a3a2a; color: #7ee2a8; border-color: #2c5a40; }
+    .result.err { background: #3a1f1f; color: #ff9d95; border-color: #5a3030; }
+    .result.warn { background: #3a3220; color: #e0c060; border-color: #5a4a20; }
+  }
+</style>
+</head>
+<body>
+  <p class="nav"><a href="index.html">← pierwsza strona</a> · <a href="pytania8.html">← pytanie 8</a></p>
+
+  <h1>Pytania — kategoria: wielowątkowość</h1>
+  <p class="intro">Pytanie 9 z zestawu o wielowątkowości.</p>
+
+  <div class="question">
+    <div class="qhead">Pytanie 9 <span class="badge">do przeglądnięcia</span></div>
+    <p class="qtext">Serwer chroni współdzielone dane jednym mutexem. Fragment kodu:</p>
+    <pre class="codeblock"><code class="language-cpp">#include &lt;mutex&gt;
+
+std::mutex m;
+
+/// Aktualizuje statystyki — w środku blokuje m.
+void updateStats();
+
+void handleRequest() {
+    std::lock_guard&lt;std::mutex&gt; lock(m);
+    updateStats();
+}</code></pre>
+    <p class="qask">Pytanie: czy da się zrobić deadlock za pomocą jednego mutexu?</p>
+    <p class="hint">Odpowiedz — zaznacz jedną opcję:</p>
+    <div class="options">
+      <label class="option"><input type="radio" name="q9" value="a"><span class="opt-letter">a</span><span class="opt-text">Nie — do deadlocka potrzebne są co najmniej dwa mutexy blokowane w odwrotnej kolejności przez dwa wątki.</span></label>
+      <label class="option"><input type="radio" name="q9" value="b"><span class="opt-letter">b</span><span class="opt-text">Tak — zawsze, gdy jeden wątek trzyma mutex, a drugi na niego czeka.</span></label>
+      <label class="option"><input type="radio" name="q9" value="c"><span class="opt-letter">c</span><span class="opt-text">Tak — gdy ten sam wątek próbuje zablokować ten sam <code>std::mutex</code> po raz drugi bez zwolnienia w środku (<code>std::mutex</code> nie jest rekurencyjny).</span></label>
+      <label class="option"><input type="radio" name="q9" value="d"><span class="opt-letter">d</span><span class="opt-text">Tak — zawsze, gdy dwa wątki blokują jeden mutex w tym samym czasie.</span></label>
+    </div>
+    <div class="actions">
+      <button id="checkBtn9" type="button" class="btn">Sprawdź odpowiedź</button>
+      <a id="nextBtn9" class="btn" href="pytania10.html">Dalej</a>
+    </div>
+    <div id="result9" class="result" hidden></div>
+  </div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/highlight.min.js"></script>
+  <script>
+    if (window.hljs) { hljs.highlightAll(); }
+    function initQuestion(id, correct, correctLabel) {
+      var checkBtn = document.getElementById('checkBtn' + id);
+      var result = document.getElementById('result' + id);
+      checkBtn.addEventListener('click', function () {
+        var selected = document.querySelector('input[name="q' + id + '"]:checked');
+        result.hidden = false;
+        if (!selected) {
+          result.textContent = 'Zaznacz swoją odpowiedź.';
+          result.className = 'result warn';
+          return;
+        }
+        var options = document.querySelectorAll('input[name="q' + id + '"]');
+        options.forEach(function (opt) {
+          var label = opt.closest('.option');
+          label.classList.remove('is-correct', 'is-wrong');
+          if (opt.value === correct) label.classList.add('is-correct');
+        });
+        if (selected.value === correct) {
+          result.textContent = 'Poprawna odpowiedź: ' + correctLabel + '.';
+          result.className = 'result ok';
+        } else {
+          selected.closest('.option').classList.add('is-wrong');
+          result.textContent = 'Niepoprawna. Poprawna odpowiedź: ' + correctLabel + '.';
+          result.className = 'result err';
+        }
+      });
+    }
+    initQuestion('9', 'c', 'c) Tak — ponowne zablokowanie tego samego std::mutex przez ten sam wątek');
+  </script>
+</body>
+</html>

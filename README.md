@@ -74,6 +74,14 @@ Od zaznaczonych checkboxów zależy, jaka pula pytań zostanie kandydatowi zapro
 - Pytanie 8 (`pytania8.html`, stos): operacje oczekujące na wycofanie — wstawianie na wierzch i zdejmowanie z wierzcha (LIFO), bez przeglądania całości. Poprawna: `std::stack<Operation>` (d). Opcje: a) `std::queue`, b) `std::vector` (koniec jako wierzch), c) `std::priority_queue`. Draft Hermesa — do oceny Marka.
 - Nawigacja: „Dalej” przy pytaniu 7 prowadzi teraz do pytania 8; przy pytaniu 8 nieaktywne.
 
+## Kategoria: wielowątkowość — pytania 9–10 (29.12.2026)
+
+- Polecenie Marka (29.12.2026): nowa kategoria — wielowątkowość.
+- Pytanie 9 (`pytania9.html`, proste — pytanie Marka): czy da się zrobić deadlock za pomocą jednego mutexu? Poprawna: tak — ponowne zablokowanie tego samego `std::mutex` przez ten sam wątek (c). Dystraktory: mit „potrzeba dwóch mutexów”, normalne blokowanie, wykluczanie wzajemne.
+- Pytanie 10 (`pytania10.html`, podchwytliwe — projekt Marka): atomic czy mutex — jedno pytanie z dwiema grupami po cztery stwierdzenia (checkboxy, zaznaczanie wielokrotne). Kandydat zaznacza prawdziwe stwierdzenia dla atomic (poprawne: b, d) i dla mutexu (poprawne: a, c); sprawdzenie weryfikuje każdą grupę osobno (zbędne/pominięte). Nowe UI na stronie: checkboxy (zaznaczanie wielokrotne) zamiast przycisków radio.
+- Nawigacja: „Dalej" przy pytaniu 8 prowadzi do pytania 9. Na granicy kategorii nawigacja wymienia „pierwsza strona" + poprzednie pytanie (nie wszystkie poprzednie strony) — odnotowane dla Marka.
+- Drafty Hermesa — do oceny Marka.
+
 ## Rozwój projektu — krok po kroku (ustalenia z 28.12.2026)
 
 1. Draft README — gotowy.
@@ -87,7 +95,7 @@ Strona jest wdrożona na GitHub Pages i działa pod adresem: **https://niemiecma
 
 - Repo: `NiemiecMarek/rekrutacja` (publiczne), gałąź `main`.
 - Deploy: `.github/workflows/deploy.yml` — przy każdym pushu na `main` GitHub Actions kopiuje pliki `*.html` do `_site/` i wdraża je na Pages (strona statyczna, bez budowania).
-- Strona główna: `index.html` (pierwsza strona — checkboxy). Pytania: `pytania.html` (pytanie 1), `pytania2.html`–`pytania3.html` (pytania 2–3, kategoria: kontenery), `pytania4.html`–`pytania8.html` (pytania 4–8: mapa, set, kolejka, tablica haszująca, stos — drafty Hermesa, 29.12.2026).
+- Strona główna: `index.html` (pierwsza strona — checkboxy). Pytania: `pytania.html` (pytanie 1), `pytania2.html`–`pytania3.html` (pytania 2–3, kategoria: kontenery), `pytania4.html`–`pytania8.html` (pytania 4–8: mapa, set, kolejka, tablica haszująca, stos — drafty Hermesa, 29.12.2026), `pytania9.html`–`pytania10.html` (pytania 9–10: kategoria wielowątkowość — drafty Hermesa, 29.12.2026).
 - UWAGA: przy restrukturyzacji (28.12.2026) stary workflow zniknął, więc Pages serwował jeszcze stary build poprzedniego projektu — naprawione 28.12.2026 (nowy workflow `deploy.yml`).
 
 ## Pytania otwarte
