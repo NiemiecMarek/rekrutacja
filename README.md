@@ -52,6 +52,12 @@ Od zaznaczonych checkboxów zależy, jaka pula pytań zostanie kandydatowi zapro
 - Scenariusz (decyzja Marka 29.12.2026): pierwsza wiadomość z sieci to nagłówek z informacją o liczbie nadchodzących rekordów (`sampleCount`) — pewność, że porcja jest dynamiczna i przychodzi z sieci; dopiero potem przychodzą dane, rekord po rekordzie. Na stronie dodany rysunek orderu pakietów: nagłówek `sampleCount` → `input sample 1`, `input sample 2`, `input sample 3`.
 - Skasane z opisu: zdania o treści każdego rekordu (`sampleId` + pomiar `Sample` z polami), o tym, że do kontenera trafiają wyłącznie pomiary `Sample`, oraz o tym, że `sampleId` nie jest używany w operacjach na porcji. Struct w bloku kodu bez zmian.
 
+## Pytanie 3 — stały chunk 16 KB (29.12.2026)
+
+- Nowa strona `pytania3.html` (kategoria: kontenery). Scenariusz (Marko, 29.12.2026): nadawca czyta plik w stałych chunkach 16 KB i wysyła dane po sieci z prędkością pakietów zdefiniowaną w projekcie jako optymalna; rozmiar chunka jest stałą kompilacji (`kChunkSize = 16 * 1024`), bufor używany ponownie przy każdym chunku.
+- Poprawna odpowiedź: `std::array<std::uint8_t, 16 * 1024>` (opcja b). Opcje: a) zwykła tablica C, c) `std::vector`, d) `std::unique_ptr<std::uint8_t[]>` — opcja d to dodatek od Hermesa (dystraktor: alokacja na stercie, rozmiar w czasie działania).
+- Przycisk „Dalej" na `pytania2.html` prowadzi teraz do pytania 3.
+
 ## Rozwój projektu — krok po kroku (ustalenia z 28.12.2026)
 
 1. Draft README — gotowy.
@@ -65,7 +71,7 @@ Strona jest wdrożona na GitHub Pages i działa pod adresem: **https://niemiecma
 
 - Repo: `NiemiecMarek/rekrutacja` (publiczne), gałąź `main`.
 - Deploy: `.github/workflows/deploy.yml` — przy każdym pushu na `main` GitHub Actions kopiuje pliki `*.html` do `_site/` i wdraża je na Pages (strona statyczna, bez budowania).
-- Strona główna: `index.html` (pierwsza strona — checkboxy). Pytania: `pytania.html` (pytanie 1) i `pytania2.html` (pytanie 2, kategoria: kontenery).
+- Strona główna: `index.html` (pierwsza strona — checkboxy). Pytania: `pytania.html` (pytanie 1), `pytania2.html` (pytanie 2, kategoria: kontenery) i `pytania3.html` (pytanie 3, kategoria: kontenery).
 - UWAGA: przy restrukturyzacji (28.12.2026) stary workflow zniknął, więc Pages serwował jeszcze stary build poprzedniego projektu — naprawione 28.12.2026 (nowy workflow `deploy.yml`).
 
 ## Pytania otwarte
