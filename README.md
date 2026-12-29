@@ -54,7 +54,7 @@ Od zaznaczonych checkboxów zależy, jaka pula pytań zostanie kandydatowi zapro
 
 ## Pytanie 3 — stały chunk 16 KB (29.12.2026)
 
-- Nowa strona `pytania3.html` (kategoria: kontenery). Scenariusz (Marka, 29.12.2026): nadawca czyta plik w stałych chunkach 16 KB i wysyła dane po sieci z prędkością pakietów zdefiniowaną w projekcie jako optymalna; rozmiar chunka jest stałą kompilacji (`kChunkSize = 16 * 1024`), bufor używany ponownie przy każdym chunku.
+- Scenariusz (Marko, 29.12.2026): nadawca czyta plik w stałych chunkach 16 KB i wysyła dane po sieci z prędkością pakietów zdefiniowaną w projekcie jako optymalna; brak równoległości — w danej chwili tylko jeden chunk; rozmiar chunka jest stałą kompilacji (`kChunkSize = 16 * 1024`), bufor używany ponownie przy każdym chunku. Korekta Marka: zdanie o „stałej" prędkości wysyłania skasowane (było mym dodatkiem, nie jego ustaleniem), dodany fakt o braku równoległości.
 - Poprawna odpowiedź: `std::array<std::uint8_t, 16 * 1024>` (opcja b). Opcje: a) zwykła tablica C, c) `std::vector`, d) `std::unique_ptr<std::uint8_t[]>` — opcja d to dodatek od Hermesa (dystraktor: alokacja na stercie, rozmiar w czasie działania).
 - Przycisk „Dalej" na `pytania2.html` prowadzi teraz do pytania 3.
 

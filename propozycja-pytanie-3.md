@@ -2,7 +2,7 @@
 
 ## Scenariusz
 
-Component nadawczy czyta plik źródłowy w stałych chunkach i wysyła dane po sieci z prędkością pakietów zdefiniowaną w projekcie jako optymalna. Rozmiar chunka jest stały i znany w czasie kompilacji — projekt definiuje go raz, a w czasie działania się nie zmienia. Każdy chunk jest wczytywany do bufora, wysyłany, a ten sam bufor jest używany ponownie przy kolejnym chunku. Prędkość wysyłania jest stała i wyznaczona przez projekt, więc bufor nie powinien zaskakiwać alokacją ani realokacją na gorącej ścieżce wysyłki.
+Component nadawczy czyta plik źródłowy w stałych chunkach i wysyła dane po sieci z prędkością pakietów zdefiniowaną w projekcie jako optymalna. Rozmiar chunka jest stały i znany w czasie kompilacji — projekt definiuje go raz, a w czasie działania się nie zmienia. W projekcie nie ma równoległości — w danej chwili można wczytać tylko jeden chunk. Każdy chunk jest wczytywany do bufora, wysyłany, a ten sam bufor jest używany ponownie przy kolejnym chunku.
 
 ```cpp
 #include <cstddef>
@@ -13,7 +13,7 @@ inline constexpr std::size_t kChunkSize = 16 * 1024;
 
 ## Pytanie
 
-Który kontener najlepiej dobrać do przechowywania pojedynczego, stałowiekiego (16 KB) chunka pliku?
+Który kontener najlepiej dobrać do przechowywania pojedynczego chunka pliku o stałym rozmiarze (16 KB)?
 
 ## Odpowiedzi
 
